@@ -1,7 +1,13 @@
 from datetime import datetime
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Table, Text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    mapped_column,
+    query_expression,
+    relationship,
+)
 
 # Tabele M4 i M3 tylko czytamy. Mapujemy kolumny potrzebne do wyszukiwania
 # i raportow, bez create_all i bez zapisu. Wlasna Base, zeby nie mieszac
@@ -69,6 +75,11 @@ class Event(Base):
     categories: Mapped[list[EventCategory]] = relationship(
         secondary=eventCategoryAssociations, viewonly=True
     )
+
+    # nie ma ich w tabeli, wylicza je zapytanie w EventSearchRepository.findPage
+    currentState: Mapped[str | None] = query_expression()
+    lat: Mapped[float | None] = query_expression()
+    lon: Mapped[float | None] = query_expression()
 
 
 class EventAttendance(Base):
