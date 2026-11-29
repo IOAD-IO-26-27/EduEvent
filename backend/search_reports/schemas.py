@@ -58,8 +58,8 @@ class EventSchema(BaseModel):
     id: int | None = None
     title: str
     description: str | None = None
-    startTimestamp: int | None = None
-    endTimestamp: int | None = None
+    startTimestamp: float | None = None
+    endTimestamp: float | None = None
     locationName: str | None = None
     location: Location | None = None
     category: list[str] = []
