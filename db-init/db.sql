@@ -158,7 +158,7 @@ CREATE TABLE IF NOT EXISTS event_attendances (
     name TEXT,  
     surname TEXT,
     register_timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    register_method_id INT NOT NULL REFERENCES event_attendance_register_methods(id),
+    register_method_id INT REFERENCES event_attendance_register_methods(id),
     reserve BOOLEAN NOT NULL DEFAULT FALSE,
     canceled BOOLEAN NOT NULL DEFAULT FALSE,
     join_timestamp TIMESTAMP,
