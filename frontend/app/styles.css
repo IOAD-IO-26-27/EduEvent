@@ -76,6 +76,10 @@ nav a.active,
 .account > a:hover {
   color: var(--teal);
 }
+.account > a.button,
+.account > a.button:hover {
+  color: #fff;
+}
 .account {
   margin-left: auto;
   gap: 18px;
@@ -218,18 +222,6 @@ h1 {
   height: 265px;
   transform: rotate(30deg);
 }
-.orbit-core {
-  width: 150px;
-  height: 150px;
-  border-radius: 44px;
-  background: var(--teal);
-  color: #e2c99e;
-  font-size: 72px;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 22px 65px #126e6636;
-  transform: rotate(-8deg);
-}
 .floating-card {
   position: absolute;
   background: #fff;
@@ -289,9 +281,6 @@ h1 {
   justify-content: space-between;
   background: #dcebe3;
   color: #22645a;
-}
-.event-cover b {
-  font-size: 24px;
 }
 .event-cover span {
   border-radius: 20px;
@@ -359,10 +348,6 @@ h1 {
   border-radius: 12px;
   padding: 55px 20px;
   background: #fff;
-}
-.empty-icon {
-  font-size: 28px;
-  color: var(--teal);
 }
 .empty h3 {
   margin: 13px 0 8px;
@@ -775,10 +760,6 @@ h1 {
   }
   .orbit-b {
     width: 285px;
-  }
-  .orbit-core {
-    width: 115px;
-    height: 115px;
   }
   .event-grid,
   .results .event-grid {

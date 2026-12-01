@@ -41,8 +41,7 @@ export default function HomePage() {
         <div className="hero-art">
           <div className="orbit orbit-a" />
           <div className="orbit orbit-b" />
-          <div className="orbit-core">✳</div>
-          <div className="floating-card float-one">✦ &nbsp;Ucz się razem</div>
+          <div className="floating-card float-one">Ucz się razem</div>
           <div className="floating-card float-two">↗ &nbsp;Nowe możliwości</div>
         </div>
       </section>

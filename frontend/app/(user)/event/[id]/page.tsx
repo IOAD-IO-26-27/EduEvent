@@ -51,7 +51,6 @@ export default function EventDetail() {
       <section className="detail-hero">
         <div className="detail-cover">
           <span>{event.category?.[0] ?? "EDUEVENT"}</span>
-          <b>✳</b>
         </div>
         <div>
           <span className="eyebrow">

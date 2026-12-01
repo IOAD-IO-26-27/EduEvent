@@ -4,7 +4,6 @@ export function EventList({ events }: { events: EventDto[] }) {
   if (!events.length)
     return (
       <div className="empty">
-        <div className="empty-icon">✳</div>
         <h3>Brak wydarzeń</h3>
         <p>
           Zmień filtry lub wróć później — nowe wydarzenia pojawią się tutaj.
