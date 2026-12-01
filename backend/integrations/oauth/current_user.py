@@ -3,12 +3,12 @@ from fastapi import Header, HTTPException
 permissions_provider = None
 
 
-def set_permissions_provider(provider) -> None:
+def setPermissionsProvider(provider) -> None:
     global permissions_provider
     permissions_provider = provider
 
 
-def get_current_user_id(authorization: str = Header(None)) -> int:
+def getCurrentUserId(authorization: str = Header(None)) -> int:
     if authorization is None or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="User must be logged in")
 

@@ -3,7 +3,7 @@ from datetime import datetime
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from integrations.common.db import Base, utc_now
+from integrations.common.db import Base, utcNow
 
 
 class WebhookNotification(Base):
@@ -16,7 +16,7 @@ class WebhookNotification(Base):
     status: Mapped[str] = mapped_column(default="PENDING")
     retry_count: Mapped[int] = mapped_column(default=0)
     last_error: Mapped[str | None]
-    create_timestamp: Mapped[datetime] = mapped_column(default=utc_now)
+    create_timestamp: Mapped[datetime] = mapped_column(default=utcNow)
     last_update_timestamp: Mapped[datetime] = mapped_column(
-        default=utc_now, onupdate=utc_now
+        default=utcNow, onupdate=utcNow
     )

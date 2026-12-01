@@ -29,7 +29,7 @@ class SMTPGateway:
     def send(self, msg: EmailMessage) -> None:
         if self.host == "" or self.sender == "":
             raise PermanentError("SMTP is not configured (SMTP_HOST or SMTP_FROM)")
-        mime = self._build_mime(msg)
+        mime = self._buildMime(msg)
         try:
             with self._connect() as server:
                 try:
@@ -42,7 +42,7 @@ class SMTPGateway:
         except PermanentError:
             raise
         except Exception as error:
-            raise self._map_error(error)
+            raise self._mapError(error)
         msg.is_sent = True
 
     def _connect(self) -> smtplib.SMTP:
@@ -60,7 +60,7 @@ class SMTPGateway:
                 raise
         return server
 
-    def _build_mime(self, msg: EmailMessage) -> email.message.EmailMessage:
+    def _buildMime(self, msg: EmailMessage) -> email.message.EmailMessage:
         msg.message_id = make_msgid(domain="eduevent")
         mime = email.message.EmailMessage()
         mime["Message-ID"] = msg.message_id
@@ -84,7 +84,7 @@ class SMTPGateway:
 
         return mime
 
-    def _map_error(self, error: Exception) -> IntegrationError:
+    def _mapError(self, error: Exception) -> IntegrationError:
         if isinstance(error, smtplib.SMTPAuthenticationError):
             return PermanentError(f"SMTP authentication failed: {error}")
         if isinstance(error, smtplib.SMTPNotSupportedError):

@@ -4,7 +4,7 @@ from integrations.calendar.clients.base import ICalendarProvider
 from integrations.calendar.interface import ICalendarSync
 from integrations.calendar.models import CalendarSyncTask
 from integrations.calendar.repository import CalendarSyncRepository
-from integrations.common.background import run_in_background
+from integrations.common.background import runInBackground
 from integrations.common.errors import EventNotFoundError, IntegrationError
 from integrations.common.models import EventData
 from integrations.common.retry_policy import RetryPolicy
@@ -26,19 +26,19 @@ class CalendarIntegrationService(ICalendarSync):
         self.calendar_providers = calendar_providers
         self.retry_policy = retry_policy
 
-    def sync_event(self, user_id: int, event: EventData) -> None:
+    def syncEvent(self, user_id: int, event: EventData) -> None:
         for provider in self.calendar_providers:
-            run_in_background(self.sync_with_provider, user_id, event, provider)
+            runInBackground(self.syncWithProvider, user_id, event, provider)
 
-    def remove_event(self, user_id: int, event_id: int) -> None:
+    def removeEvent(self, user_id: int, event_id: int) -> None:
         for provider in self.calendar_providers:
-            run_in_background(self.remove_from_provider, user_id, event_id, provider)
+            runInBackground(self.removeFromProvider, user_id, event_id, provider)
 
-    def sync_with_provider(self, user_id: int, event: EventData, provider: str) -> None:
-        if not self.token_manager.is_connected(provider, user_id):
+    def syncWithProvider(self, user_id: int, event: EventData, provider: str) -> None:
+        if not self.token_manager.isConnected(provider, user_id):
             return
 
-        task = self.repository.find_by_event_and_user(event.event_id, user_id, provider)
+        task = self.repository.findByEventAndUser(event.event_id, user_id, provider)
         if task is None:
             task = CalendarSyncTask(
                 user_id=user_id, event_id=event.event_id, provider=provider
@@ -47,77 +47,77 @@ class CalendarIntegrationService(ICalendarSync):
         task.attempts = 0
 
         try:
-            access_token = self.token_manager.get_access_token(provider, user_id)
+            access_token = self.token_manager.getAccessToken(provider, user_id)
         except IntegrationError as error:
-            self.finish_with_error(task, str(error))
+            self.finishWithError(task, str(error))
             return
 
         if access_token is None:
-            self.finish_with_error(task, "NO_VALID_TOKEN")
+            self.finishWithError(task, "NO_VALID_TOKEN")
             return
 
         client = self.calendar_providers[provider]
 
-        def send_once():
+        def sendOnce():
             task.attempts = task.attempts + 1
             if task.external_event_id is not None:
                 try:
-                    client.update_event(access_token, task.external_event_id, event)
+                    client.updateEvent(access_token, task.external_event_id, event)
                     return
                 except EventNotFoundError:
                     logger.info(
                         f"Event {task.external_event_id} was deleted in {provider}, creating it again"
                     )
-            task.external_event_id = client.create_event(access_token, event)
+            task.external_event_id = client.createEvent(access_token, event)
 
         try:
-            self.retry_policy.execute(send_once)
+            self.retry_policy.execute(sendOnce)
         except IntegrationError as error:
-            self.finish_with_error(task, str(error))
+            self.finishWithError(task, str(error))
             return
 
-        task.mark_as_synced(task.external_event_id)
-        self.repository.save_task(task)
+        task.markAsSynced(task.external_event_id)
+        self.repository.saveTask(task)
         logger.info(f"Event {event.event_id} synced to {provider} for user {user_id}")
 
-    def remove_from_provider(self, user_id: int, event_id: int, provider: str) -> None:
-        task = self.repository.find_by_event_and_user(event_id, user_id, provider)
+    def removeFromProvider(self, user_id: int, event_id: int, provider: str) -> None:
+        task = self.repository.findByEventAndUser(event_id, user_id, provider)
         if task is None:
             return
 
         if task.external_event_id is None:
-            self.repository.delete_task(task)
+            self.repository.deleteTask(task)
             return
 
         try:
-            access_token = self.token_manager.get_access_token(provider, user_id)
+            access_token = self.token_manager.getAccessToken(provider, user_id)
         except IntegrationError as error:
-            self.finish_with_error(task, str(error))
+            self.finishWithError(task, str(error))
             return
 
         if access_token is None:
-            self.finish_with_error(task, "NO_VALID_TOKEN")
+            self.finishWithError(task, "NO_VALID_TOKEN")
             return
 
         client = self.calendar_providers[provider]
         task.attempts = 0
 
-        def delete_once():
+        def deleteOnce():
             task.attempts = task.attempts + 1
-            client.delete_event(access_token, task.external_event_id)
+            client.deleteEvent(access_token, task.external_event_id)
 
         try:
-            self.retry_policy.execute(delete_once)
+            self.retry_policy.execute(deleteOnce)
         except IntegrationError as error:
-            self.finish_with_error(task, str(error))
+            self.finishWithError(task, str(error))
             return
 
-        self.repository.delete_task(task)
+        self.repository.deleteTask(task)
         logger.info(f"Event {event_id} removed from {provider} for user {user_id}")
 
-    def finish_with_error(self, task: CalendarSyncTask, error: str) -> None:
-        task.mark_as_failed(error)
-        self.repository.save_task(task)
+    def finishWithError(self, task: CalendarSyncTask, error: str) -> None:
+        task.markAsFailed(error)
+        self.repository.saveTask(task)
         logger.warning(
             f"Calendar sync of event {task.event_id} for user {task.user_id} ({task.provider}) failed: {error}"
         )

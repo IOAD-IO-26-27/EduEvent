@@ -18,5 +18,5 @@ PROVIDERS = {
 }
 
 
-def get_redirect_uri(provider: str) -> str:
+def getRedirectUri(provider: str) -> str:
     return f"{config.BACKEND_BASE_URL}/integrations/oauth/{provider}/callback"

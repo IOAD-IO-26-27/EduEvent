@@ -3,7 +3,7 @@ from integrations.common.db import SessionLocal
 
 
 class CalendarSyncRepository:
-    def find_by_event_and_user(
+    def findByEventAndUser(
         self, event_id: int, user_id: int, provider: str
     ) -> CalendarSyncTask | None:
         with SessionLocal() as session:
@@ -17,12 +17,12 @@ class CalendarSyncRepository:
                 .first()
             )
 
-    def save_task(self, task: CalendarSyncTask) -> None:
+    def saveTask(self, task: CalendarSyncTask) -> None:
         with SessionLocal() as session:
             session.merge(task)
             session.commit()
 
-    def delete_task(self, task: CalendarSyncTask) -> None:
+    def deleteTask(self, task: CalendarSyncTask) -> None:
         with SessionLocal() as session:
             session.query(CalendarSyncTask).filter(
                 CalendarSyncTask.task_id == task.task_id

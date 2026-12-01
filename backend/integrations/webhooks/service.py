@@ -2,7 +2,7 @@ import logging
 
 import httpx
 
-from integrations.common.background import run_in_background
+from integrations.common.background import runInBackground
 from integrations.common.errors import IntegrationError, PermanentError, TransientError
 from integrations.common.retry_policy import RetryPolicy
 from integrations.webhooks.interface import IWebhookGateway
@@ -27,30 +27,30 @@ class WebhookService(IWebhookGateway):
         self.target_urls = target_urls
         self.timeout = timeout
 
-    def dispatch_webhook(self, event_type: str, payload: dict) -> None:
+    def dispatchWebhook(self, event_type: str, payload: dict) -> None:
         if len(self.target_urls) == 0:
             logger.info("No webhook URLs configured, skipping '%s'", event_type)
             return
         for url in self.target_urls:
-            run_in_background(self._deliver, event_type, payload, url)
+            runInBackground(self._deliver, event_type, payload, url)
 
     def _deliver(self, event_type: str, payload: dict, url: str) -> None:
         notification = WebhookNotification(
             event_type=event_type, payload_json=payload, target_url=url
         )
-        webhook_id = self.repository.save_notification(notification)
+        webhook_id = self.repository.saveNotification(notification)
         body = {"webhook_id": webhook_id, "event_type": event_type, "payload": payload}
         attempts = []
         try:
             self.retry_policy.execute(self._post, url, body, attempts)
         except IntegrationError as error:
             retry_count = len(attempts) - 1
-            self.repository.update_status(webhook_id, "FAILED", retry_count, str(error))
+            self.repository.updateStatus(webhook_id, "FAILED", retry_count, str(error))
             logger.error("Webhook '%s' to %s failed: %s", event_type, url, error)
             return
 
         retry_count = len(attempts) - 1
-        self.repository.update_status(webhook_id, "SENT", retry_count, None)
+        self.repository.updateStatus(webhook_id, "SENT", retry_count, None)
         logger.info("Webhook '%s' sent to %s", event_type, url)
 
     def _post(self, url: str, body: dict, attempts: list) -> None:

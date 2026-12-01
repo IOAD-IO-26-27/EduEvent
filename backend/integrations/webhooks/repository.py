@@ -3,13 +3,13 @@ from integrations.webhooks.models import WebhookNotification
 
 
 class WebhookRepository:
-    def save_notification(self, notification: WebhookNotification) -> int:
+    def saveNotification(self, notification: WebhookNotification) -> int:
         with SessionLocal() as session:
             session.add(notification)
             session.commit()
             return notification.webhook_id
 
-    def update_status(
+    def updateStatus(
         self, webhook_id: int, status: str, retry_count: int, last_error: str | None
     ) -> None:
         with SessionLocal() as session:

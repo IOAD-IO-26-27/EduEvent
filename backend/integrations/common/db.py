@@ -14,5 +14,5 @@ class Base(DeclarativeBase):
     pass
 
 
-def utc_now():
+def utcNow():
     return datetime.now()

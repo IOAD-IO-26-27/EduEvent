@@ -3,14 +3,12 @@ from integrations.oauth.models import OAuthState, OAuthToken
 
 
 class OAuthTokenRepository:
-    def save_token(self, token: OAuthToken) -> None:
+    def saveToken(self, token: OAuthToken) -> None:
         with SessionLocal() as session:
             session.merge(token)
             session.commit()
 
-    def find_by_user_and_provider(
-        self, user_id: int, provider: str
-    ) -> OAuthToken | None:
+    def findByUserAndProvider(self, user_id: int, provider: str) -> OAuthToken | None:
         with SessionLocal() as session:
             return (
                 session.query(OAuthToken)
@@ -18,16 +16,16 @@ class OAuthTokenRepository:
                 .first()
             )
 
-    def save_state(self, state: OAuthState) -> None:
+    def saveState(self, state: OAuthState) -> None:
         with SessionLocal() as session:
             session.add(state)
             session.commit()
 
-    def find_state(self, state: str) -> OAuthState | None:
+    def findState(self, state: str) -> OAuthState | None:
         with SessionLocal() as session:
             return session.get(OAuthState, state)
 
-    def delete_state(self, state: str) -> None:
+    def deleteState(self, state: str) -> None:
         with SessionLocal() as session:
             session.query(OAuthState).filter(OAuthState.state == state).delete()
             session.commit()

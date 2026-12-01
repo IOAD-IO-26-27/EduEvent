@@ -2,7 +2,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Mapped, mapped_column
 
-from integrations.common.db import Base, utc_now
+from integrations.common.db import Base, utcNow
 
 
 class CalendarSyncTask(Base):
@@ -17,17 +17,17 @@ class CalendarSyncTask(Base):
     last_synced_at: Mapped[datetime | None]
     attempts: Mapped[int] = mapped_column(default=0)
     last_error: Mapped[str | None]
-    create_timestamp: Mapped[datetime] = mapped_column(default=utc_now)
+    create_timestamp: Mapped[datetime] = mapped_column(default=utcNow)
     last_update_timestamp: Mapped[datetime] = mapped_column(
-        default=utc_now, onupdate=utc_now
+        default=utcNow, onupdate=utcNow
     )
 
-    def mark_as_synced(self, external_event_id: str) -> None:
+    def markAsSynced(self, external_event_id: str) -> None:
         self.external_event_id = external_event_id
         self.sync_status = "SYNCED"
-        self.last_synced_at = utc_now()
+        self.last_synced_at = utcNow()
         self.last_error = None
 
-    def mark_as_failed(self, error: str = None) -> None:
+    def markAsFailed(self, error: str = None) -> None:
         self.sync_status = "FAILED"
         self.last_error = error
