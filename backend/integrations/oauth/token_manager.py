@@ -54,6 +54,9 @@ class OAuthTokenManager:
             "client_id": PROVIDERS[provider]["client_id"],
             "client_secret": PROVIDERS[provider]["client_secret"],
         }
+        if provider == "microsoft":
+            data["scope"] = PROVIDERS[provider]["scopes"]
+
         try:
             response_json = self.call_token_endpoint(provider, data)
         except PermanentError as error:
