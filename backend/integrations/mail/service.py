@@ -1,6 +1,6 @@
 from integrations.common.retry_policy import RetryPolicy
 from integrations.ical.generator import ICalGeneratorService
-from integrations.ical.models import EventData
+from integrations.common.models import EventData
 from integrations.mail.interface import IMailGateway
 from integrations.mail.models import EmailMessage
 from integrations.mail.smtp_gateway import SMTPGateway

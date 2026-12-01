@@ -1,1 +1,0 @@
-"""Klienci wychodzący API kalendarzy."""

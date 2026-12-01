@@ -1,1 +1,6 @@
-"""Zbiorczy APIRouter modułu 5 dołączany w main.py (publiczne endpointy /integrations/...)."""
+from fastapi import APIRouter
+
+from integrations.oauth.controller import router as oauth_router
+
+router = APIRouter(prefix="/integrations", tags=["integrations"])
+router.include_router(oauth_router)

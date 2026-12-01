@@ -1,15 +1,24 @@
-from dataclasses import dataclass
+import os
 
+FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL") or "http://localhost:3000"
+BACKEND_BASE_URL = os.getenv("BACKEND_BASE_URL") or "http://localhost:8000"
+PASSWORD_RESET_PATH = "/reset-password"
 
-@dataclass
-class Settings:
-    smtp_host: str
-    smtp_port: int
-    smtp_username: str
-    smtp_password: str
-    smtp_sender: str
-    app_base_url: str
+TOKEN_ENCRYPTION_KEY = os.getenv("TOKEN_ENCRYPTION_KEY", "")
 
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
+MICROSOFT_CLIENT_ID = os.getenv("MICROSOFT_CLIENT_ID", "")
+MICROSOFT_CLIENT_SECRET = os.getenv("MICROSOFT_CLIENT_SECRET", "")
 
-def load_settings() -> Settings:
-    pass
+SMTP_HOST = os.getenv("SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("SMTP_PORT") or 587)
+SMTP_USERNAME = os.getenv("SMTP_USERNAME", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_FROM = os.getenv("SMTP_FROM", "")
+
+WEBHOOK_URLS = [
+    url.strip() for url in os.getenv("WEBHOOK_URLS", "").split(",") if url.strip()
+]
+
+HTTP_TIMEOUT_SECONDS = 10

@@ -1,4 +1,4 @@
-from integrations.ical.models import EventData
+from integrations.common.models import EventData
 
 
 class ICalGeneratorService:

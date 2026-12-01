@@ -21,6 +21,19 @@ services:
         environment:
             - PORT=8000
             - DATABASE_URL=postgresql://${BACKEND_USER}:${BACKEND_PASSWORD}@db:5432/${POSTGRES_DB}
+            - FRONTEND_BASE_URL=${FRONTEND_BASE_URL:-}
+            - BACKEND_BASE_URL=${BACKEND_BASE_URL:-}
+            - TOKEN_ENCRYPTION_KEY=${TOKEN_ENCRYPTION_KEY:-}
+            - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+            - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+            - MICROSOFT_CLIENT_ID=${MICROSOFT_CLIENT_ID:-}
+            - MICROSOFT_CLIENT_SECRET=${MICROSOFT_CLIENT_SECRET:-}
+            - SMTP_HOST=${SMTP_HOST:-}
+            - SMTP_PORT=${SMTP_PORT:-}
+            - SMTP_USERNAME=${SMTP_USERNAME:-}
+            - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+            - SMTP_FROM=${SMTP_FROM:-}
+            - WEBHOOK_URLS=${WEBHOOK_URLS:-}
         depends_on:
             - db
         restart: always

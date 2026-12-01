@@ -8,3 +8,7 @@ class TransientError(IntegrationError):
 
 class PermanentError(IntegrationError):
     pass
+
+
+class NoValidTokenError(PermanentError):
+    pass
