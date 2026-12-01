@@ -58,7 +58,7 @@ def callback(
     provider: Provider, code: str = None, state: str = None, error: str = None
 ):
     if state is None:
-        return redirect_to_frontend(provider.value, "error", "missing_state")
+        return redirect_to_frontend(provider.value, "missing_state")
 
     saved_state = oauth_repository.find_state(state)
     oauth_repository.delete_state(state)
@@ -68,13 +68,13 @@ def callback(
         or saved_state.is_expired()
         or saved_state.provider != provider.value
     ):
-        return redirect_to_frontend(provider.value, "error", "invalid_state")
+        return redirect_to_frontend(provider.value, "invalid_state")
 
     if error is not None:
-        return redirect_to_frontend(provider.value, "error", error)
+        return redirect_to_frontend(provider.value, error)
 
     if code is None:
-        return redirect_to_frontend(provider.value, "error", "missing_code")
+        return redirect_to_frontend(provider.value, "missing_code")
 
     try:
         oauth_token_manager.exchange_code_for_tokens(
@@ -84,17 +84,13 @@ def callback(
         logger.warning(
             f"OAuth callback failed for user {saved_state.user_id} ({provider.value}): {exchange_error}"
         )
-        return redirect_to_frontend(provider.value, "error", "token_exchange_failed")
+        return redirect_to_frontend(provider.value, "token_exchange_failed")
 
-    return redirect_to_frontend(provider.value, "connected", None)
+    return redirect_to_frontend(provider.value, None)
 
 
-def redirect_to_frontend(
-    provider: str, result: str, reason: str | None
-) -> RedirectResponse:
-    params = {"calendar": result, "provider": provider}
-    if reason is not None:
-        params["reason"] = reason
-
-    url = f"{config.FRONTEND_BASE_URL}/profile/settings?" + urlencode(params)
+def redirect_to_frontend(provider: str, error: str | None) -> RedirectResponse:
+    url = f"{config.FRONTEND_BASE_URL}/integrations/oauth/{provider}/callback"
+    if error is not None:
+        url = url + "?" + urlencode({"error": error})
     return RedirectResponse(url)

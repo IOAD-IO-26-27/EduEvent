@@ -20,6 +20,3 @@ class WebhookNotification(Base):
     last_update_timestamp: Mapped[datetime] = mapped_column(
         default=utc_now, onupdate=utc_now
     )
-
-    def increment_retry(self) -> None:
-        self.retry_count = self.retry_count + 1
