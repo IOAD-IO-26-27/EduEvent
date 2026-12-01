@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from sqlalchemy import create_engine, text
 from fastapi import FastAPI
 
-from integrations import router as integrations_router
+from integrations.oauth.controller import router as integrations_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

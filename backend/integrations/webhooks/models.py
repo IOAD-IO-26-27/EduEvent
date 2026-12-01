@@ -1,16 +1,9 @@
 from datetime import datetime
-from enum import StrEnum
 
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from integrations.common.db import Base, utc_now
-
-
-class WebhookStatus(StrEnum):
-    PENDING = "PENDING"
-    SENT = "SENT"
-    FAILED = "FAILED"
 
 
 class WebhookNotification(Base):
@@ -20,7 +13,7 @@ class WebhookNotification(Base):
     event_type: Mapped[str]
     payload_json: Mapped[dict] = mapped_column(JSONB)
     target_url: Mapped[str]
-    status: Mapped[str] = mapped_column(default=WebhookStatus.PENDING)
+    status: Mapped[str] = mapped_column(default="PENDING")
     retry_count: Mapped[int] = mapped_column(default=0)
     last_error: Mapped[str | None]
     create_timestamp: Mapped[datetime] = mapped_column(default=utc_now)
@@ -29,4 +22,4 @@ class WebhookNotification(Base):
     )
 
     def increment_retry(self) -> None:
-        self.retry_count += 1
+        self.retry_count = self.retry_count + 1

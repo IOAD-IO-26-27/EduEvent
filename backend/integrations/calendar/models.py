@@ -1,15 +1,8 @@
 from datetime import datetime
-from enum import StrEnum
 
 from sqlalchemy.orm import Mapped, mapped_column
 
 from integrations.common.db import Base, utc_now
-
-
-class SyncStatus(StrEnum):
-    PENDING = "PENDING"
-    SYNCED = "SYNCED"
-    FAILED = "FAILED"
 
 
 class CalendarSyncTask(Base):
@@ -20,7 +13,7 @@ class CalendarSyncTask(Base):
     event_id: Mapped[int]
     provider: Mapped[str]
     external_event_id: Mapped[str | None]
-    sync_status: Mapped[str] = mapped_column(default=SyncStatus.PENDING)
+    sync_status: Mapped[str] = mapped_column(default="PENDING")
     last_synced_at: Mapped[datetime | None]
     attempts: Mapped[int] = mapped_column(default=0)
     last_error: Mapped[str | None]
@@ -31,10 +24,10 @@ class CalendarSyncTask(Base):
 
     def mark_as_synced(self, external_event_id: str) -> None:
         self.external_event_id = external_event_id
-        self.sync_status = SyncStatus.SYNCED
+        self.sync_status = "SYNCED"
         self.last_synced_at = utc_now()
         self.last_error = None
 
-    def mark_as_failed(self, error: str | None = None) -> None:
-        self.sync_status = SyncStatus.FAILED
+    def mark_as_failed(self, error: str = None) -> None:
+        self.sync_status = "FAILED"
         self.last_error = error

@@ -17,8 +17,10 @@ SMTP_USERNAME = os.getenv("SMTP_USERNAME", "")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 SMTP_FROM = os.getenv("SMTP_FROM", "")
 
-WEBHOOK_URLS = [
-    url.strip() for url in os.getenv("WEBHOOK_URLS", "").split(",") if url.strip()
-]
+WEBHOOK_URLS = []
+for url in os.getenv("WEBHOOK_URLS", "").split(","):
+    url = url.strip()
+    if url != "":
+        WEBHOOK_URLS.append(url)
 
 HTTP_TIMEOUT_SECONDS = 10

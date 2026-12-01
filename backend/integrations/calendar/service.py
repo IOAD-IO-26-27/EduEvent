@@ -9,14 +9,10 @@ logger = logging.getLogger(__name__)
 class CalendarIntegrationService(ICalendarSync):
     def sync_event(self, user_id: int, event: EventData) -> None:
         logger.info(
-            "sync_event(user_id=%s, event_id=%s) - jeszcze niezaimplementowane",
-            user_id,
-            event.event_id,
+            f"sync_event user_id={user_id} event_id={event.event_id} - jeszcze niezaimplementowane"
         )
 
     def remove_event(self, user_id: int, event_id: int) -> None:
         logger.info(
-            "remove_event(user_id=%s, event_id=%s) - jeszcze niezaimplementowane",
-            user_id,
-            event_id,
+            f"remove_event user_id={user_id} event_id={event_id} - jeszcze niezaimplementowane"
         )

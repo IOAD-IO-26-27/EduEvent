@@ -1,18 +1,18 @@
+from dataclasses import dataclass
 from datetime import datetime
-from enum import StrEnum
-
-from pydantic import BaseModel
+from enum import Enum
 
 
-class Provider(StrEnum):
-    GOOGLE = "google"
-    MICROSOFT = "microsoft"
+class Provider(str, Enum):
+    google = "google"
+    microsoft = "microsoft"
 
 
-class EventData(BaseModel):
+@dataclass
+class EventData:
     event_id: int
     title: str
-    description: str | None = None
+    description: str | None
     start_timestamp: datetime
     end_timestamp: datetime
-    location_name: str | None = None
+    location_name: str | None

@@ -190,8 +190,8 @@ CREATE TABLE IF NOT EXISTS oauth_tokens (
     access_token TEXT NOT NULL,
     refresh_token TEXT,
     expires_at TIMESTAMP NOT NULL,
-    create_timestamp TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
-    last_update_timestamp TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
+    create_timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_update_timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT check_oauth_token_provider CHECK (provider IN ('google', 'microsoft')),
     UNIQUE (user_id, provider)
 );
@@ -201,7 +201,7 @@ CREATE TABLE IF NOT EXISTS oauth_states (
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     provider TEXT NOT NULL,
     expires_at TIMESTAMP NOT NULL,
-    create_timestamp TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
+    create_timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT check_oauth_state_provider CHECK (provider IN ('google', 'microsoft'))
 );
 
@@ -215,8 +215,8 @@ CREATE TABLE IF NOT EXISTS calendar_sync_tasks (
     last_synced_at TIMESTAMP,
     attempts INT NOT NULL DEFAULT 0,
     last_error TEXT,
-    create_timestamp TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
-    last_update_timestamp TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
+    create_timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_update_timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT check_calendar_sync_provider CHECK (provider IN ('google', 'microsoft')),
     CONSTRAINT check_calendar_sync_status CHECK (sync_status IN ('PENDING', 'SYNCED', 'FAILED')),
     UNIQUE (user_id, event_id, provider)
@@ -230,7 +230,7 @@ CREATE TABLE IF NOT EXISTS webhook_notifications (
     status TEXT NOT NULL DEFAULT 'PENDING',
     retry_count INT NOT NULL DEFAULT 0,
     last_error TEXT,
-    create_timestamp TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
-    last_update_timestamp TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
+    create_timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_update_timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT check_webhook_status CHECK (status IN ('PENDING', 'SENT', 'FAILED'))
 );

@@ -2,19 +2,16 @@ from fastapi import APIRouter, HTTPException
 
 from integrations.common.models import Provider
 
-router = APIRouter(prefix="/oauth")
+router = APIRouter(tags=["integrations"])
 
 
-@router.get("/{provider}/connect")
-def connect(provider: Provider) -> dict:
-    raise HTTPException(501, "Not implemented")
+@router.get("/integrations/oauth/{provider}/connect")
+def connect(provider: Provider):
+    raise HTTPException(status_code=501, detail="Not implemented")
 
 
-@router.get("/{provider}/callback")
+@router.get("/integrations/oauth/{provider}/callback")
 def callback(
-    provider: Provider,
-    code: str | None = None,
-    state: str | None = None,
-    error: str | None = None,
+    provider: Provider, code: str = None, state: str = None, error: str = None
 ):
-    raise HTTPException(501, "Not implemented")
+    raise HTTPException(status_code=501, detail="Not implemented")
