@@ -1,0 +1,65 @@
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from accounts.db import SessionLocal
+from accounts.repositories.permission_repository import PermissionRepository
+from accounts.repositories.user_repository import UserRepository
+from accounts.schemas import CurrentUser
+from accounts.security import InvalidTokenError, tokenService
+
+# odczytuje nagłówek "Authorization: Bearer <token>"
+bearer = HTTPBearer(auto_error=False)
+
+
+class UnauthorizedError(Exception):
+    pass
+
+
+class PermissionService:
+    # Interfejs IPermissions – używają go nasze routery oraz moduły M4, M6 i M7:
+    #   from accounts.services.permission_service import permissionService
+
+    def getCurrentUser(self, token: str) -> CurrentUser:
+        try:
+            claims = tokenService.decodeAccess(token)
+        except InvalidTokenError:
+            raise UnauthorizedError()
+
+        # własna sesja, żeby inne moduły mogły wołać tę metodę
+        # bez sesji z FastAPI
+        with SessionLocal() as session:
+            user = UserRepository(session).findById(claims.sub)
+            # zablokowane i dezaktywowane konto traci dostęp także z ważnym tokenem
+            if user is None or not user.canLogin():
+                raise UnauthorizedError()
+            permissions = PermissionRepository(session).getEffectivePermissions(user.id)
+
+        return CurrentUser(id=user.id, permissions=permissions)
+
+    def hasPermission(self, user: CurrentUser, permission: str) -> bool:
+        # administrator ma wszystkie uprawnienia
+        return permission in user.permissions or "admin" in user.permissions
+
+    def requirePermission(self, permission: str | None = None):
+        # Zwraca zależność FastAPI
+        # Bez argumentu sprawdza tylko, czy użytkownik jest zalogowany.
+        def dependency(
+            credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+        ) -> CurrentUser:
+            if credentials is None:
+                raise HTTPException(401, "Access token is missing or invalid")
+            try:
+                user = self.getCurrentUser(credentials.credentials)
+            except UnauthorizedError:
+                raise HTTPException(401, "Access token is missing or invalid")
+            if permission is not None and not self.hasPermission(user, permission):
+                raise HTTPException(401, "User doesn't have permission")
+            return user
+
+        return dependency
+
+
+permissionService = PermissionService()
+
+# zależność dla endpointów, które wymagają tylko zalogowania
+requireLogin = permissionService.requirePermission()
