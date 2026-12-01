@@ -6,6 +6,7 @@ from integrations.mail.service import EmailService
 from integrations.mail.smtp_gateway import SMTPGateway
 from integrations.oauth.repository import OAuthTokenRepository
 from integrations.oauth.token_manager import OAuthTokenManager
+from integrations.webhooks.repository import WebhookRepository
 from integrations.webhooks.service import WebhookService
 
 oauth_repository = OAuthTokenRepository()
@@ -29,4 +30,9 @@ mail_gateway = EmailService(
     frontend_base_url=config.FRONTEND_BASE_URL,
 )
 
-webhook_gateway = WebhookService()
+webhook_gateway = WebhookService(
+    repository=WebhookRepository(),
+    retry_policy=RetryPolicy(),
+    target_urls=config.WEBHOOK_URLS,
+    timeout=config.HTTP_TIMEOUT_SECONDS,
+)
