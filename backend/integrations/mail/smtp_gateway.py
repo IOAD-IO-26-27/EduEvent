@@ -1,6 +1,7 @@
 import email.message
 import smtplib
 import ssl
+from email.utils import make_msgid
 
 from integrations.common.errors import IntegrationError, PermanentError, TransientError
 from integrations.mail.models import EmailMessage
@@ -26,6 +27,8 @@ class SMTPGateway:
         self.timeout = timeout
 
     def send(self, msg: EmailMessage) -> None:
+        if self.host == "" or self.sender == "":
+            raise PermanentError("SMTP is not configured (SMTP_HOST or SMTP_FROM)")
         mime = self._build_mime(msg)
         try:
             with self._connect() as server:
@@ -33,6 +36,7 @@ class SMTPGateway:
                 server.send_message(mime)
         except Exception as error:
             raise self._map_error(error) from error
+        msg.is_sent = True
 
     def _connect(self) -> smtplib.SMTP:
         context = ssl.create_default_context()
@@ -50,7 +54,9 @@ class SMTPGateway:
         return server
 
     def _build_mime(self, msg: EmailMessage) -> email.message.EmailMessage:
+        msg.message_id = make_msgid(domain="eduevent")
         mime = email.message.EmailMessage()
+        mime["Message-ID"] = msg.message_id
         mime["From"] = self.sender
         mime["To"] = msg.recipient_email
         mime["Subject"] = msg.subject

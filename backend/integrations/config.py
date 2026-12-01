@@ -2,7 +2,7 @@ import os
 
 FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL") or "http://localhost:3000"
 BACKEND_BASE_URL = os.getenv("BACKEND_BASE_URL") or "http://localhost:8000"
-PASSWORD_RESET_PATH = "/reset-password"
+PASSWORD_RESET_PATH = "/reset-password/confirm"
 
 TOKEN_ENCRYPTION_KEY = os.getenv("TOKEN_ENCRYPTION_KEY", "")
 

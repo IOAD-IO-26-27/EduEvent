@@ -1,6 +1,7 @@
 import logging
 from urllib.parse import urlencode
 
+from integrations import config
 from integrations.common.background import run_in_background
 from integrations.common.retry_policy import RetryPolicy
 from integrations.ical.generator import ICalGeneratorService
@@ -45,7 +46,7 @@ class EmailService(IMailGateway):
 
     def _build_password_reset_email(self, email: str, reset_token: str) -> EmailMessage:
         query = urlencode({"token": reset_token})
-        reset_link = f"{self.frontend_base_url}/reset-password/confirm?{query}"
+        reset_link = f"{self.frontend_base_url}{config.PASSWORD_RESET_PATH}?{query}"
         return EmailMessage(
             recipient_email=email,
             subject="EduEvent - reset hasła",
@@ -72,4 +73,4 @@ class EmailService(IMailGateway):
 
     def _send_with_retry(self, msg: EmailMessage) -> None:
         self.retry_policy.execute(lambda: self.smtp_gateway.send(msg))
-        logger.info("Email '%s' sent", msg.subject)
+        logger.info("Email '%s' sent (%s)", msg.subject, msg.message_id)
