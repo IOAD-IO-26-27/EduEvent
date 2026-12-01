@@ -1,3 +1,4 @@
+import time
 from datetime import datetime, timedelta, timezone
 import jwt
 from accounts.schemas import TokenClaims, TokenPair
@@ -20,6 +21,11 @@ class TokenService:
         self._accessLifetime = accessLifetime
         self._refreshLifetime = refreshLifetime
         self._algorithm = algorithm
+        # TODO(architekci): w bazie nie ma tabeli na unieważnione tokeny, więc czas
+        #  wylogowania trzymamy w pamięci (userId -> czas). Po restarcie backendu ta
+        #  informacja znika i stare tokeny znowu działają aż do wygaśnięcia.
+        #  Do trwałego unieważniania potrzebna jest tabela w db.sql.
+        self._logoutTimes: dict[int, float] = {}
 
     def issuePair(self, user) -> TokenPair:
         return TokenPair(
@@ -33,10 +39,15 @@ class TokenService:
     def decodeRefresh(self, token: str) -> TokenClaims:
         return self._decode(token, "refresh")
 
+    def revokeUserTokens(self, userId: int):
+        # wylogowanie: wszystkie tokeny wydane wcześniej przestają działać
+        self._logoutTimes[userId] = time.time()
+
     def _issue(self, userId: int, tokenType: str, lifetime: timedelta) -> str:
         payload = {
             "sub": str(userId),
             "type": tokenType,
+            "iat": time.time(),
             "exp": datetime.now(timezone.utc) + lifetime,
         }
         return jwt.encode(payload, self._secret, algorithm=self._algorithm)
@@ -51,8 +62,12 @@ class TokenService:
         if payload.get("type") != tokenType:
             raise InvalidTokenError()
 
+        userId = int(payload["sub"])
+        if payload.get("iat", 0) <= self._logoutTimes.get(userId, 0):
+            raise InvalidTokenError()
+
         return TokenClaims(
-            sub=int(payload["sub"]),
+            sub=userId,
             exp=datetime.fromtimestamp(payload["exp"], timezone.utc),
             tokenType=tokenType,
         )
