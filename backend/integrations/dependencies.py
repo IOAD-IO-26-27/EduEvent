@@ -1,1 +1,5 @@
-"""Fabryki i zależności FastAPI udostępniające ICalendarSync, IMailGateway i IWebhookGateway innym modułom."""
+from integrations.mail.interface import IMailGateway
+
+
+def get_mail_gateway() -> IMailGateway:
+    pass

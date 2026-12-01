@@ -1,1 +1,5 @@
-"""Uruchamianie zadań w tle (kolejka / zadania asynchroniczne), aby nie blokować REST API (§2)."""
+from typing import Callable
+
+
+def run_in_background(func: Callable, *args) -> None:
+    pass

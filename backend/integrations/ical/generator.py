@@ -1,1 +1,6 @@
-"""ICalGeneratorService — generowanie plików .ics zgodnych z RFC 5545."""
+from integrations.ical.models import EventData
+
+
+class ICalGeneratorService:
+    def generate_ics_file(self, event_data: EventData) -> bytes:
+        pass
