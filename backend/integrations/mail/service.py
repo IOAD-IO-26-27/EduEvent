@@ -3,9 +3,9 @@ from urllib.parse import urlencode
 
 from integrations import config
 from integrations.common.background import run_in_background
+from integrations.common.models import EventData
 from integrations.common.retry_policy import RetryPolicy
 from integrations.ical.generator import ICalGeneratorService
-from integrations.common.models import EventData
 from integrations.mail.interface import IMailGateway
 from integrations.mail.models import Attachment, EmailMessage
 from integrations.mail.smtp_gateway import SMTPGateway
@@ -31,11 +31,11 @@ class EmailService(IMailGateway):
         msg = EmailMessage(
             recipient_email=recipient, subject=subject, body_html=body_html
         )
-        self._send_in_background(msg)
+        run_in_background(self._send, msg)
 
     def send_password_reset_email(self, email: str, reset_token: str) -> None:
         msg = self._build_password_reset_email(email, reset_token)
-        self._send_in_background(msg)
+        run_in_background(self._send, msg)
 
     def send_calendar_invite_email(
         self, recipient: str, subject: str, body_html: str, event: EventData
@@ -66,11 +66,8 @@ class EmailService(IMailGateway):
             body_html=body_html,
             attachments=[attachment],
         )
-        self._send_with_retry(msg)
+        self._send(msg)
 
-    def _send_in_background(self, msg: EmailMessage) -> None:
-        run_in_background(self._send_with_retry, msg)
-
-    def _send_with_retry(self, msg: EmailMessage) -> None:
-        self.retry_policy.execute(lambda: self.smtp_gateway.send(msg))
+    def _send(self, msg: EmailMessage) -> None:
+        self.retry_policy.execute(self.smtp_gateway.send, msg)
         logger.info("Email '%s' sent (%s)", msg.subject, msg.message_id)

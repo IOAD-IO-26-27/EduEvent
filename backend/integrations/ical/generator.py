@@ -27,8 +27,10 @@ class ICalGeneratorService:
         lines.append("END:VEVENT")
         lines.append("END:VCALENDAR")
 
-        folded_lines = [self._fold_line(line) for line in lines]
-        return ("\r\n".join(folded_lines) + "\r\n").encode("utf-8")
+        content = ""
+        for line in lines:
+            content += self._fold_line(line) + "\r\n"
+        return content.encode("utf-8")
 
     def _format_date(self, value: datetime) -> str:
         if value.tzinfo is None:

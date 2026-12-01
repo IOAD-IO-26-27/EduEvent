@@ -12,15 +12,17 @@ class RetryPolicy:
         self.max_attempts = max_attempts
         self.delay_seconds = delay_seconds
 
-    def execute(self, operation: Callable[[], None]) -> None:
-        for attempt in range(1, self.max_attempts + 1):
+    def execute(self, operation: Callable, *args) -> None:
+        attempt = 1
+        while True:
             try:
-                operation()
+                operation(*args)
                 return
             except TransientError as error:
                 logger.warning(
                     "Attempt %s/%s failed: %s", attempt, self.max_attempts, error
                 )
-                if attempt == self.max_attempts:
+                if attempt >= self.max_attempts:
                     raise
+                attempt += 1
                 time.sleep(self.delay_seconds)

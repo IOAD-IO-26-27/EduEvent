@@ -40,38 +40,30 @@ class WebhookService(IWebhookGateway):
         )
         webhook_id = self.repository.save_notification(notification)
         body = {"webhook_id": webhook_id, "event_type": event_type, "payload": payload}
-        attempts = 0
-
-        def send_once():
-            nonlocal attempts
-            attempts += 1
-            self._post(url, body)
-
+        attempts = []
         try:
-            self.retry_policy.execute(send_once)
+            self.retry_policy.execute(self._post, url, body, attempts)
         except IntegrationError as error:
-            self.repository.update_status(
-                webhook_id, "FAILED", attempts - 1, str(error)
-            )
+            retry_count = len(attempts) - 1
+            self.repository.update_status(webhook_id, "FAILED", retry_count, str(error))
             logger.error("Webhook '%s' to %s failed: %s", event_type, url, error)
             return
 
-        self.repository.update_status(webhook_id, "SENT", attempts - 1, None)
+        retry_count = len(attempts) - 1
+        self.repository.update_status(webhook_id, "SENT", retry_count, None)
         logger.info("Webhook '%s' sent to %s", event_type, url)
 
-    def _post(self, url: str, body: dict) -> None:
+    def _post(self, url: str, body: dict, attempts: list) -> None:
+        attempts.append(url)
         try:
             response = httpx.post(url, json=body, timeout=self.timeout)
         except httpx.TransportError as error:
-            raise TransientError(f"Webhook connection error: {error}") from error
+            raise TransientError(f"Webhook connection error: {error}")
 
         if response.is_success:
             return
-        if (
-            response.status_code >= 500
-            or response.status_code in TRANSIENT_STATUS_CODES
-        ):
-            raise TransientError(
-                f"Webhook temporary error: HTTP {response.status_code}"
-            )
-        raise PermanentError(f"Webhook rejected: HTTP {response.status_code}")
+
+        status = response.status_code
+        if status >= 500 or status in TRANSIENT_STATUS_CODES:
+            raise TransientError(f"Webhook temporary error: HTTP {status}")
+        raise PermanentError(f"Webhook rejected: HTTP {status}")

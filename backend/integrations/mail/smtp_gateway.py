@@ -32,25 +32,32 @@ class SMTPGateway:
         mime = self._build_mime(msg)
         try:
             with self._connect() as server:
-                server.login(self.username, self.password)
+                try:
+                    server.login(self.username, self.password)
+                except smtplib.SMTPServerDisconnected:
+                    raise PermanentError(
+                        "SMTP login failed (wrong username or password?)"
+                    )
                 server.send_message(mime)
+        except PermanentError:
+            raise
         except Exception as error:
-            raise self._map_error(error) from error
+            raise self._map_error(error)
         msg.is_sent = True
 
     def _connect(self) -> smtplib.SMTP:
         context = ssl.create_default_context()
         if self.port == SSL_PORT:
-            return smtplib.SMTP_SSL(
+            server = smtplib.SMTP_SSL(
                 self.host, self.port, timeout=self.timeout, context=context
             )
-
-        server = smtplib.SMTP(self.host, self.port, timeout=self.timeout)
-        try:
-            server.starttls(context=context)
-        except Exception:
-            server.close()
-            raise
+        else:
+            server = smtplib.SMTP(self.host, self.port, timeout=self.timeout)
+            try:
+                server.starttls(context=context)
+            except Exception:
+                server.close()
+                raise
         return server
 
     def _build_mime(self, msg: EmailMessage) -> email.message.EmailMessage:
@@ -64,7 +71,9 @@ class SMTPGateway:
 
         for attachment in msg.attachments:
             maintype, subtype = attachment.mime_type.split("/")
-            params = {"charset": "utf-8"} if maintype == "text" else None
+            params = None
+            if maintype == "text":
+                params = {"charset": "utf-8"}
             mime.add_attachment(
                 attachment.content,
                 maintype=maintype,
