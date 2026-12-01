@@ -6,7 +6,7 @@ from integrations.common.retry_policy import RetryPolicy
 from integrations.ical.generator import ICalGeneratorService
 from integrations.common.models import EventData
 from integrations.mail.interface import IMailGateway
-from integrations.mail.models import EmailMessage
+from integrations.mail.models import Attachment, EmailMessage
 from integrations.mail.smtp_gateway import SMTPGateway
 from integrations.mail.templates import password_reset_html
 
@@ -39,7 +39,9 @@ class EmailService(IMailGateway):
     def send_calendar_invite_email(
         self, recipient: str, subject: str, body_html: str, event: EventData
     ) -> None:
-        pass
+        run_in_background(
+            self._send_calendar_invite, recipient, subject, body_html, event
+        )
 
     def _build_password_reset_email(self, email: str, reset_token: str) -> EmailMessage:
         query = urlencode({"token": reset_token})
@@ -49,6 +51,21 @@ class EmailService(IMailGateway):
             subject="EduEvent - reset hasła",
             body_html=password_reset_html(reset_link),
         )
+
+    def _send_calendar_invite(
+        self, recipient: str, subject: str, body_html: str, event: EventData
+    ) -> None:
+        ics_content = self.ical_generator.generate_ics_file(event)
+        attachment = Attachment(
+            file_name="invite.ics", mime_type="text/calendar", content=ics_content
+        )
+        msg = EmailMessage(
+            recipient_email=recipient,
+            subject=subject,
+            body_html=body_html,
+            attachments=[attachment],
+        )
+        self._send_with_retry(msg)
 
     def _send_in_background(self, msg: EmailMessage) -> None:
         run_in_background(self._send_with_retry, msg)

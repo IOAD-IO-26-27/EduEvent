@@ -58,11 +58,13 @@ class SMTPGateway:
 
         for attachment in msg.attachments:
             maintype, subtype = attachment.mime_type.split("/")
+            params = {"charset": "utf-8"} if maintype == "text" else None
             mime.add_attachment(
                 attachment.content,
                 maintype=maintype,
                 subtype=subtype,
                 filename=attachment.file_name,
+                params=params,
             )
 
         return mime
