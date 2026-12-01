@@ -1,7 +1,11 @@
 import email.message
+import smtplib
+import ssl
 
-from integrations.common.errors import IntegrationError
+from integrations.common.errors import IntegrationError, PermanentError, TransientError
 from integrations.mail.models import EmailMessage
+
+SSL_PORT = 465
 
 
 class SMTPGateway:
@@ -22,10 +26,60 @@ class SMTPGateway:
         self.timeout = timeout
 
     def send(self, msg: EmailMessage) -> None:
-        pass
+        mime = self._build_mime(msg)
+        try:
+            with self._connect() as server:
+                server.login(self.username, self.password)
+                server.send_message(mime)
+        except Exception as error:
+            raise self._map_error(error) from error
+
+    def _connect(self) -> smtplib.SMTP:
+        context = ssl.create_default_context()
+        if self.port == SSL_PORT:
+            return smtplib.SMTP_SSL(
+                self.host, self.port, timeout=self.timeout, context=context
+            )
+
+        server = smtplib.SMTP(self.host, self.port, timeout=self.timeout)
+        try:
+            server.starttls(context=context)
+        except Exception:
+            server.close()
+            raise
+        return server
 
     def _build_mime(self, msg: EmailMessage) -> email.message.EmailMessage:
-        pass
+        mime = email.message.EmailMessage()
+        mime["From"] = self.sender
+        mime["To"] = msg.recipient_email
+        mime["Subject"] = msg.subject
+        mime.set_content(msg.body_html, subtype="html")
+
+        for attachment in msg.attachments:
+            maintype, subtype = attachment.mime_type.split("/")
+            mime.add_attachment(
+                attachment.content,
+                maintype=maintype,
+                subtype=subtype,
+                filename=attachment.file_name,
+            )
+
+        return mime
 
     def _map_error(self, error: Exception) -> IntegrationError:
-        pass
+        if isinstance(error, smtplib.SMTPAuthenticationError):
+            return PermanentError(f"SMTP authentication failed: {error}")
+        if isinstance(error, smtplib.SMTPNotSupportedError):
+            return PermanentError(f"SMTP server does not support TLS: {error}")
+        if isinstance(error, ssl.SSLError):
+            return PermanentError(f"TLS error: {error}")
+        if isinstance(error, smtplib.SMTPRecipientsRefused):
+            return PermanentError(f"Recipient refused: {error}")
+        if isinstance(error, smtplib.SMTPResponseException):
+            if 400 <= error.smtp_code < 500:
+                return TransientError(f"SMTP temporary error: {error}")
+            return PermanentError(f"SMTP error: {error}")
+        if isinstance(error, OSError):
+            return TransientError(f"SMTP connection error: {error}")
+        return PermanentError(f"Unexpected SMTP error: {error}")

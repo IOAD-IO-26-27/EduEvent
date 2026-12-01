@@ -1,9 +1,16 @@
+import logging
+from urllib.parse import urlencode
+
+from integrations.common.background import run_in_background
 from integrations.common.retry_policy import RetryPolicy
 from integrations.ical.generator import ICalGeneratorService
 from integrations.common.models import EventData
 from integrations.mail.interface import IMailGateway
 from integrations.mail.models import EmailMessage
 from integrations.mail.smtp_gateway import SMTPGateway
+from integrations.mail.templates import password_reset_html
+
+logger = logging.getLogger(__name__)
 
 
 class EmailService(IMailGateway):
@@ -17,13 +24,17 @@ class EmailService(IMailGateway):
         self.smtp_gateway = smtp_gateway
         self.ical_generator = ical_generator
         self.retry_policy = retry_policy
-        self.frontend_base_url = frontend_base_url
+        self.frontend_base_url = frontend_base_url.rstrip("/")
 
     def send_email(self, recipient: str, subject: str, body_html: str) -> None:
-        pass
+        msg = EmailMessage(
+            recipient_email=recipient, subject=subject, body_html=body_html
+        )
+        self._send_in_background(msg)
 
     def send_password_reset_email(self, email: str, reset_token: str) -> None:
-        pass
+        msg = self._build_password_reset_email(email, reset_token)
+        self._send_in_background(msg)
 
     def send_calendar_invite_email(
         self, recipient: str, subject: str, body_html: str, event: EventData
@@ -31,7 +42,17 @@ class EmailService(IMailGateway):
         pass
 
     def _build_password_reset_email(self, email: str, reset_token: str) -> EmailMessage:
-        pass
+        query = urlencode({"token": reset_token})
+        reset_link = f"{self.frontend_base_url}/reset-password/confirm?{query}"
+        return EmailMessage(
+            recipient_email=email,
+            subject="EduEvent - reset hasła",
+            body_html=password_reset_html(reset_link),
+        )
 
     def _send_in_background(self, msg: EmailMessage) -> None:
-        pass
+        run_in_background(self._send_with_retry, msg)
+
+    def _send_with_retry(self, msg: EmailMessage) -> None:
+        self.retry_policy.execute(lambda: self.smtp_gateway.send(msg))
+        logger.info("Email '%s' sent", msg.subject)
