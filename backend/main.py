@@ -1,15 +1,18 @@
-import os
 import logging
 from contextlib import asynccontextmanager
-from sqlalchemy import create_engine, text
+
 from fastapi import FastAPI
+from sqlalchemy import text
+
+from core.database import engine
+from notification.routers import (
+    NotificationRouter,
+    PushRouter,
+    SettingsRouter,
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-
-DATABASE_URL = os.environ["DATABASE_URL"]
-
-engine = create_engine(DATABASE_URL)
 
 
 @asynccontextmanager
@@ -25,6 +28,10 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+app.include_router(NotificationRouter)
+app.include_router(PushRouter)
+app.include_router(SettingsRouter)
 
 
 @app.get("/api/health")
