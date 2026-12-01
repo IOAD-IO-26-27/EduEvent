@@ -181,3 +181,25 @@ CREATE TABLE IF NOT EXISTS user_notifications (
     read BOOLEAN NOT NULL DEFAULT FALSE,
     PRIMARY KEY (notification_id, user_id)
 );
+
+CREATE TABLE m5_oauth_tokens (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    access_token TEXT NOT NULL,
+    refresh_token TEXT NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, provider)
+);
+
+CREATE TABLE m5_calendar_sync_tasks (
+    task_id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL,
+    event_id INT NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    external_event_id VARCHAR(255),
+    sync_status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    last_synced_at TIMESTAMP,
+    UNIQUE (user_id, event_id, provider)
+);
