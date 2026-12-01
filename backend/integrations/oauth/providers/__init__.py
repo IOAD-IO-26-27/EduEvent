@@ -1,0 +1,1 @@
+"""Konfiguracje dostawców OAuth2."""
