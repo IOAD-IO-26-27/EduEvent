@@ -8,10 +8,10 @@ executor = ThreadPoolExecutor(max_workers=4)
 
 
 def runInBackground(func: Callable, *args) -> None:
-    executor.submit(_runAndLogErrors, func, *args)
+    executor.submit(runAndLogErrors, func, *args)
 
 
-def _runAndLogErrors(func: Callable, *args) -> None:
+def runAndLogErrors(func: Callable, *args) -> None:
     try:
         func(*args)
     except Exception as error:

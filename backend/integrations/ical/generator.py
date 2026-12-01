@@ -15,29 +15,29 @@ class ICalGeneratorService:
             "METHOD:PUBLISH",
             "BEGIN:VEVENT",
             f"UID:event-{eventData.eventId}@eduevent",
-            f"DTSTAMP:{self._formatDate(datetime.now(timezone.utc))}",
-            f"DTSTART:{self._formatDate(eventData.startTimestamp)}",
-            f"DTEND:{self._formatDate(eventData.endTimestamp)}",
-            f"SUMMARY:{self._escapeText(eventData.title)}",
+            f"DTSTAMP:{self.formatDate(datetime.now(timezone.utc))}",
+            f"DTSTART:{self.formatDate(eventData.startTimestamp)}",
+            f"DTEND:{self.formatDate(eventData.endTimestamp)}",
+            f"SUMMARY:{self.escapeText(eventData.title)}",
         ]
         if eventData.description:
-            lines.append(f"DESCRIPTION:{self._escapeText(eventData.description)}")
+            lines.append(f"DESCRIPTION:{self.escapeText(eventData.description)}")
         if eventData.locationName:
-            lines.append(f"LOCATION:{self._escapeText(eventData.locationName)}")
+            lines.append(f"LOCATION:{self.escapeText(eventData.locationName)}")
         lines.append("END:VEVENT")
         lines.append("END:VCALENDAR")
 
         content = ""
         for line in lines:
-            content += self._foldLine(line) + "\r\n"
+            content += self.foldLine(line) + "\r\n"
         return content.encode("utf-8")
 
-    def _formatDate(self, value: datetime) -> str:
+    def formatDate(self, value: datetime) -> str:
         if value.tzinfo is None:
             value = value.replace(tzinfo=timezone.utc)
         return value.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
-    def _escapeText(self, text: str) -> str:
+    def escapeText(self, text: str) -> str:
         text = text.replace("\\", "\\\\")
         text = text.replace(";", "\\;")
         text = text.replace(",", "\\,")
@@ -45,7 +45,7 @@ class ICalGeneratorService:
         text = text.replace("\n", "\\n")
         return text
 
-    def _foldLine(self, line: str) -> str:
+    def foldLine(self, line: str) -> str:
         parts = []
         current = ""
         for char in line:

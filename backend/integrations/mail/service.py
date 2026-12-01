@@ -29,18 +29,18 @@ class EmailService(IMailGateway):
 
     def sendEmail(self, recipient: str, subject: str, bodyHtml: str) -> None:
         msg = EmailMessage(recipientEmail=recipient, subject=subject, bodyHtml=bodyHtml)
-        runInBackground(self._send, msg)
+        runInBackground(self.send, msg)
 
     def sendPasswordResetEmail(self, email: str, resetToken: str) -> None:
-        msg = self._buildPasswordResetEmail(email, resetToken)
-        runInBackground(self._send, msg)
+        msg = self.buildPasswordResetEmail(email, resetToken)
+        runInBackground(self.send, msg)
 
     def sendCalendarInviteEmail(
         self, recipient: str, subject: str, bodyHtml: str, event: EventData
     ) -> None:
-        runInBackground(self._sendCalendarInvite, recipient, subject, bodyHtml, event)
+        runInBackground(self.sendCalendarInvite, recipient, subject, bodyHtml, event)
 
-    def _buildPasswordResetEmail(self, email: str, resetToken: str) -> EmailMessage:
+    def buildPasswordResetEmail(self, email: str, resetToken: str) -> EmailMessage:
         query = urlencode({"token": resetToken})
         resetLink = f"{self.frontendBaseUrl}{config.PASSWORD_RESET_PATH}?{query}"
         return EmailMessage(
@@ -49,7 +49,7 @@ class EmailService(IMailGateway):
             bodyHtml=passwordResetHtml(resetLink),
         )
 
-    def _sendCalendarInvite(
+    def sendCalendarInvite(
         self, recipient: str, subject: str, bodyHtml: str, event: EventData
     ) -> None:
         icsContent = self.icalGenerator.generateICSFile(event)
@@ -62,8 +62,8 @@ class EmailService(IMailGateway):
             bodyHtml=bodyHtml,
             attachments=[attachment],
         )
-        self._send(msg)
+        self.send(msg)
 
-    def _send(self, msg: EmailMessage) -> None:
+    def send(self, msg: EmailMessage) -> None:
         self.retryPolicy.execute(self.smtpGateway.send, msg)
         logger.info("Email '%s' sent (%s)", msg.subject, msg.messageId)

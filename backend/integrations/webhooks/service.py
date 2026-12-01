@@ -32,9 +32,9 @@ class WebhookService(IWebhookGateway):
             logger.info("No webhook URLs configured, skipping '%s'", eventType)
             return
         for url in self.targetUrls:
-            runInBackground(self._deliver, eventType, payload, url)
+            runInBackground(self.deliver, eventType, payload, url)
 
-    def _deliver(self, eventType: str, payload: dict, url: str) -> None:
+    def deliver(self, eventType: str, payload: dict, url: str) -> None:
         notification = WebhookNotification(
             eventType=eventType, payloadJson=payload, targetUrl=url
         )
@@ -42,7 +42,7 @@ class WebhookService(IWebhookGateway):
         body = {"webhookId": webhookId, "eventType": eventType, "payload": payload}
         attempts = []
         try:
-            self.retryPolicy.execute(self._post, url, body, attempts)
+            self.retryPolicy.execute(self.post, url, body, attempts)
         except IntegrationError as error:
             retryCount = len(attempts) - 1
             self.repository.updateStatus(webhookId, "FAILED", retryCount, str(error))
@@ -53,7 +53,7 @@ class WebhookService(IWebhookGateway):
         self.repository.updateStatus(webhookId, "SENT", retryCount, None)
         logger.info("Webhook '%s' sent to %s", eventType, url)
 
-    def _post(self, url: str, body: dict, attempts: list) -> None:
+    def post(self, url: str, body: dict, attempts: list) -> None:
         attempts.append(url)
         try:
             response = httpx.post(url, json=body, timeout=self.timeout)

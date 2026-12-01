@@ -29,9 +29,9 @@ class SMTPGateway:
     def send(self, msg: EmailMessage) -> None:
         if self.host == "" or self.sender == "":
             raise PermanentError("SMTP is not configured (SMTP_HOST or SMTP_FROM)")
-        mime = self._buildMime(msg)
+        mime = self.buildMime(msg)
         try:
-            with self._connect() as server:
+            with self.connect() as server:
                 try:
                     server.login(self.username, self.password)
                 except smtplib.SMTPServerDisconnected:
@@ -42,10 +42,10 @@ class SMTPGateway:
         except PermanentError:
             raise
         except Exception as error:
-            raise self._mapError(error)
+            raise self.mapError(error)
         msg.isSent = True
 
-    def _connect(self) -> smtplib.SMTP:
+    def connect(self) -> smtplib.SMTP:
         context = ssl.create_default_context()
         if self.port == SSL_PORT:
             server = smtplib.SMTP_SSL(
@@ -60,7 +60,7 @@ class SMTPGateway:
                 raise
         return server
 
-    def _buildMime(self, msg: EmailMessage) -> email.message.EmailMessage:
+    def buildMime(self, msg: EmailMessage) -> email.message.EmailMessage:
         msg.messageId = make_msgid(domain="eduevent")
         mime = email.message.EmailMessage()
         mime["Message-ID"] = msg.messageId
@@ -84,7 +84,7 @@ class SMTPGateway:
 
         return mime
 
-    def _mapError(self, error: Exception) -> IntegrationError:
+    def mapError(self, error: Exception) -> IntegrationError:
         if isinstance(error, smtplib.SMTPAuthenticationError):
             return PermanentError(f"SMTP authentication failed: {error}")
         if isinstance(error, smtplib.SMTPNotSupportedError):
