@@ -4,7 +4,12 @@ from integrations.common.retry_policy import RetryPolicy
 from integrations.ical.generator import ICalGeneratorService
 from integrations.mail.service import EmailService
 from integrations.mail.smtp_gateway import SMTPGateway
+from integrations.oauth.repository import OAuthTokenRepository
+from integrations.oauth.token_manager import OAuthTokenManager
 from integrations.webhooks.service import WebhookService
+
+oauth_repository = OAuthTokenRepository()
+oauth_token_manager = OAuthTokenManager(oauth_repository)
 
 calendar_sync = CalendarIntegrationService()
 
