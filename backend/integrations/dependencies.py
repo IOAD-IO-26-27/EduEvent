@@ -12,20 +12,20 @@ from integrations.oauth.token_manager import OAuthTokenManager
 from integrations.webhooks.repository import WebhookRepository
 from integrations.webhooks.service import WebhookService
 
-oauth_repository = OAuthTokenRepository()
-oauth_token_manager = OAuthTokenManager(oauth_repository)
+oauthRepository = OAuthTokenRepository()
+oauthTokenManager = OAuthTokenManager(oauthRepository)
 
-calendar_sync = CalendarIntegrationService(
+calendarSync = CalendarIntegrationService(
     repository=CalendarSyncRepository(),
-    token_manager=oauth_token_manager,
-    calendar_providers={
+    tokenManager=oauthTokenManager,
+    calendarProviders={
         "google": GoogleCalendarClient(),
         "microsoft": OutlookCalendarClient(),
     },
-    retry_policy=RetryPolicy(),
+    retryPolicy=RetryPolicy(),
 )
 
-smtp_gateway = SMTPGateway(
+smtpGateway = SMTPGateway(
     host=config.SMTP_HOST,
     port=config.SMTP_PORT,
     username=config.SMTP_USERNAME,
@@ -34,16 +34,16 @@ smtp_gateway = SMTPGateway(
     timeout=config.HTTP_TIMEOUT_SECONDS,
 )
 
-mail_gateway = EmailService(
-    smtp_gateway=smtp_gateway,
-    ical_generator=ICalGeneratorService(),
-    retry_policy=RetryPolicy(),
-    frontend_base_url=config.FRONTEND_BASE_URL,
+mailGateway = EmailService(
+    smtpGateway=smtpGateway,
+    icalGenerator=ICalGeneratorService(),
+    retryPolicy=RetryPolicy(),
+    frontendBaseUrl=config.FRONTEND_BASE_URL,
 )
 
-webhook_gateway = WebhookService(
+webhookGateway = WebhookService(
     repository=WebhookRepository(),
-    retry_policy=RetryPolicy(),
-    target_urls=config.WEBHOOK_URLS,
+    retryPolicy=RetryPolicy(),
+    targetUrls=config.WEBHOOK_URLS,
     timeout=config.HTTP_TIMEOUT_SECONDS,
 )

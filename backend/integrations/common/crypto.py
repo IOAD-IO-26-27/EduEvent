@@ -5,11 +5,11 @@ from integrations import config
 
 def encrypt(text: str) -> str:
     fernet = Fernet(config.TOKEN_ENCRYPTION_KEY)
-    encrypted_bytes = fernet.encrypt(text.encode())
-    return encrypted_bytes.decode()
+    encryptedBytes = fernet.encrypt(text.encode())
+    return encryptedBytes.decode()
 
 
-def decrypt(encrypted_text: str) -> str:
+def decrypt(encryptedText: str) -> str:
     fernet = Fernet(config.TOKEN_ENCRYPTION_KEY)
-    decrypted_bytes = fernet.decrypt(encrypted_text.encode())
-    return decrypted_bytes.decode()
+    decryptedBytes = fernet.decrypt(encryptedText.encode())
+    return decryptedBytes.decode()

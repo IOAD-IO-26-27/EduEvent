@@ -9,28 +9,32 @@ class OAuthToken(Base):
     __tablename__ = "oauth_tokens"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int]
+    userId: Mapped[int] = mapped_column("user_id")
     provider: Mapped[str]
-    access_token: Mapped[str]
-    refresh_token: Mapped[str | None]
-    expires_at: Mapped[datetime]
-    create_timestamp: Mapped[datetime] = mapped_column(default=utcNow)
-    last_update_timestamp: Mapped[datetime] = mapped_column(
-        default=utcNow, onupdate=utcNow
+    accessToken: Mapped[str] = mapped_column("access_token")
+    refreshToken: Mapped[str | None] = mapped_column("refresh_token")
+    expiresAt: Mapped[datetime] = mapped_column("expires_at")
+    createTimestamp: Mapped[datetime] = mapped_column(
+        "create_timestamp", default=utcNow
+    )
+    lastUpdateTimestamp: Mapped[datetime] = mapped_column(
+        "last_update_timestamp", default=utcNow, onupdate=utcNow
     )
 
     def isExpired(self) -> bool:
-        return utcNow() >= self.expires_at - timedelta(minutes=1)
+        return utcNow() >= self.expiresAt - timedelta(minutes=1)
 
 
 class OAuthState(Base):
     __tablename__ = "oauth_states"
 
     state: Mapped[str] = mapped_column(primary_key=True)
-    user_id: Mapped[int]
+    userId: Mapped[int] = mapped_column("user_id")
     provider: Mapped[str]
-    expires_at: Mapped[datetime]
-    create_timestamp: Mapped[datetime] = mapped_column(default=utcNow)
+    expiresAt: Mapped[datetime] = mapped_column("expires_at")
+    createTimestamp: Mapped[datetime] = mapped_column(
+        "create_timestamp", default=utcNow
+    )
 
     def isExpired(self) -> bool:
-        return utcNow() >= self.expires_at
+        return utcNow() >= self.expiresAt

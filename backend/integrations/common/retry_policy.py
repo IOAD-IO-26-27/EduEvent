@@ -8,9 +8,9 @@ logger = logging.getLogger(__name__)
 
 
 class RetryPolicy:
-    def __init__(self, max_attempts: int = 3, delay_seconds: float = 2.0):
-        self.max_attempts = max_attempts
-        self.delay_seconds = delay_seconds
+    def __init__(self, maxAttempts: int = 3, delaySeconds: float = 2.0):
+        self.maxAttempts = maxAttempts
+        self.delaySeconds = delaySeconds
 
     def execute(self, operation: Callable, *args) -> None:
         attempt = 1
@@ -20,9 +20,9 @@ class RetryPolicy:
                 return
             except TransientError as error:
                 logger.warning(
-                    "Attempt %s/%s failed: %s", attempt, self.max_attempts, error
+                    "Attempt %s/%s failed: %s", attempt, self.maxAttempts, error
                 )
-                if attempt >= self.max_attempts:
+                if attempt >= self.maxAttempts:
                     raise
                 attempt += 1
-                time.sleep(self.delay_seconds)
+                time.sleep(self.delaySeconds)

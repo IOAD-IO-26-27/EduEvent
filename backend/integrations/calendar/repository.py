@@ -4,14 +4,14 @@ from integrations.common.db import SessionLocal
 
 class CalendarSyncRepository:
     def findByEventAndUser(
-        self, event_id: int, user_id: int, provider: str
+        self, eventId: int, userId: int, provider: str
     ) -> CalendarSyncTask | None:
         with SessionLocal() as session:
             return (
                 session.query(CalendarSyncTask)
                 .filter(
-                    CalendarSyncTask.event_id == event_id,
-                    CalendarSyncTask.user_id == user_id,
+                    CalendarSyncTask.eventId == eventId,
+                    CalendarSyncTask.userId == userId,
                     CalendarSyncTask.provider == provider,
                 )
                 .first()
@@ -25,6 +25,6 @@ class CalendarSyncRepository:
     def deleteTask(self, task: CalendarSyncTask) -> None:
         with SessionLocal() as session:
             session.query(CalendarSyncTask).filter(
-                CalendarSyncTask.task_id == task.task_id
+                CalendarSyncTask.taskId == task.taskId
             ).delete()
             session.commit()

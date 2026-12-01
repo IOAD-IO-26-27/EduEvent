@@ -1,8 +1,8 @@
 from html import escape
 
 
-def passwordResetHtml(reset_link: str) -> str:
-    link = escape(reset_link)
+def passwordResetHtml(resetLink: str) -> str:
+    link = escape(resetLink)
     return f"""<html>
 <body>
 <p>Cześć,</p>

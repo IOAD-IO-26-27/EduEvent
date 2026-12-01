@@ -10,9 +10,9 @@ class Provider(str, Enum):
 
 @dataclass
 class EventData:
-    event_id: int
+    eventId: int
     title: str
     description: str | None
-    start_timestamp: datetime
-    end_timestamp: datetime
-    location_name: str | None
+    startTimestamp: datetime
+    endTimestamp: datetime
+    locationName: str | None

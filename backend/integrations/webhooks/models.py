@@ -9,14 +9,16 @@ from integrations.common.db import Base, utcNow
 class WebhookNotification(Base):
     __tablename__ = "webhook_notifications"
 
-    webhook_id: Mapped[int] = mapped_column(primary_key=True)
-    event_type: Mapped[str]
-    payload_json: Mapped[dict] = mapped_column(JSONB)
-    target_url: Mapped[str]
+    webhookId: Mapped[int] = mapped_column("webhook_id", primary_key=True)
+    eventType: Mapped[str] = mapped_column("event_type")
+    payloadJson: Mapped[dict] = mapped_column("payload_json", JSONB)
+    targetUrl: Mapped[str] = mapped_column("target_url")
     status: Mapped[str] = mapped_column(default="PENDING")
-    retry_count: Mapped[int] = mapped_column(default=0)
-    last_error: Mapped[str | None]
-    create_timestamp: Mapped[datetime] = mapped_column(default=utcNow)
-    last_update_timestamp: Mapped[datetime] = mapped_column(
-        default=utcNow, onupdate=utcNow
+    retryCount: Mapped[int] = mapped_column("retry_count", default=0)
+    lastError: Mapped[str | None] = mapped_column("last_error")
+    createTimestamp: Mapped[datetime] = mapped_column(
+        "create_timestamp", default=utcNow
+    )
+    lastUpdateTimestamp: Mapped[datetime] = mapped_column(
+        "last_update_timestamp", default=utcNow, onupdate=utcNow
     )

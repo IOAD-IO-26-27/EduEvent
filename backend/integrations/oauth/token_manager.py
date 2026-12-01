@@ -18,7 +18,7 @@ class OAuthTokenManager:
     def __init__(self, repository: OAuthTokenRepository):
         self.repository = repository
 
-    def exchangeCodeForTokens(self, provider: str, code: str, user_id: int) -> None:
+    def exchangeCodeForTokens(self, provider: str, code: str, userId: int) -> None:
         data = {
             "grant_type": "authorization_code",
             "code": code,
@@ -26,31 +26,31 @@ class OAuthTokenManager:
             "client_id": PROVIDERS[provider]["client_id"],
             "client_secret": PROVIDERS[provider]["client_secret"],
         }
-        response_json = self.callTokenEndpoint(provider, data)
-        self.saveTokens(provider, user_id, response_json)
+        responseJson = self.callTokenEndpoint(provider, data)
+        self.saveTokens(provider, userId, responseJson)
 
-    def isConnected(self, provider: str, user_id: int) -> bool:
-        token = self.repository.findByUserAndProvider(user_id, provider)
+    def isConnected(self, provider: str, userId: int) -> bool:
+        token = self.repository.findByUserAndProvider(userId, provider)
         return token is not None
 
-    def getAccessToken(self, provider: str, user_id: int) -> str | None:
-        token = self.repository.findByUserAndProvider(user_id, provider)
+    def getAccessToken(self, provider: str, userId: int) -> str | None:
+        token = self.repository.findByUserAndProvider(userId, provider)
         if token is None:
             return None
 
         if not token.isExpired():
-            return crypto.decrypt(token.access_token)
+            return crypto.decrypt(token.accessToken)
 
-        return self.refreshAccessToken(provider, user_id)
+        return self.refreshAccessToken(provider, userId)
 
-    def refreshAccessToken(self, provider: str, user_id: int) -> str | None:
-        token = self.repository.findByUserAndProvider(user_id, provider)
-        if token is None or token.refresh_token is None:
+    def refreshAccessToken(self, provider: str, userId: int) -> str | None:
+        token = self.repository.findByUserAndProvider(userId, provider)
+        if token is None or token.refreshToken is None:
             return None
 
         data = {
             "grant_type": "refresh_token",
-            "refresh_token": crypto.decrypt(token.refresh_token),
+            "refresh_token": crypto.decrypt(token.refreshToken),
             "client_id": PROVIDERS[provider]["client_id"],
             "client_secret": PROVIDERS[provider]["client_secret"],
         }
@@ -58,15 +58,15 @@ class OAuthTokenManager:
             data["scope"] = PROVIDERS[provider]["scopes"]
 
         try:
-            response_json = self.callTokenEndpoint(provider, data)
+            responseJson = self.callTokenEndpoint(provider, data)
         except PermanentError as error:
             logger.warning(
-                f"Refresh token rejected for user {user_id} ({provider}): {error}"
+                f"Refresh token rejected for user {userId} ({provider}): {error}"
             )
             return None
 
-        self.saveTokens(provider, user_id, response_json)
-        return response_json["access_token"]
+        self.saveTokens(provider, userId, responseJson)
+        return responseJson["access_token"]
 
     def callTokenEndpoint(self, provider: str, data: dict) -> dict:
         try:
@@ -90,15 +90,15 @@ class OAuthTokenManager:
 
         return response.json()
 
-    def saveTokens(self, provider: str, user_id: int, response_json: dict) -> None:
-        token = self.repository.findByUserAndProvider(user_id, provider)
+    def saveTokens(self, provider: str, userId: int, responseJson: dict) -> None:
+        token = self.repository.findByUserAndProvider(userId, provider)
         if token is None:
-            token = OAuthToken(user_id=user_id, provider=provider)
+            token = OAuthToken(userId=userId, provider=provider)
 
-        token.access_token = crypto.encrypt(response_json["access_token"])
-        token.expires_at = utcNow() + timedelta(seconds=response_json["expires_in"])
+        token.accessToken = crypto.encrypt(responseJson["access_token"])
+        token.expiresAt = utcNow() + timedelta(seconds=responseJson["expires_in"])
 
-        if "refresh_token" in response_json:
-            token.refresh_token = crypto.encrypt(response_json["refresh_token"])
+        if "refresh_token" in responseJson:
+            token.refreshToken = crypto.encrypt(responseJson["refresh_token"])
 
         self.repository.saveToken(token)

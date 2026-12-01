@@ -17,55 +17,53 @@ logger = logging.getLogger(__name__)
 class EmailService(IMailGateway):
     def __init__(
         self,
-        smtp_gateway: SMTPGateway,
-        ical_generator: ICalGeneratorService,
-        retry_policy: RetryPolicy,
-        frontend_base_url: str,
+        smtpGateway: SMTPGateway,
+        icalGenerator: ICalGeneratorService,
+        retryPolicy: RetryPolicy,
+        frontendBaseUrl: str,
     ):
-        self.smtp_gateway = smtp_gateway
-        self.ical_generator = ical_generator
-        self.retry_policy = retry_policy
-        self.frontend_base_url = frontend_base_url.rstrip("/")
+        self.smtpGateway = smtpGateway
+        self.icalGenerator = icalGenerator
+        self.retryPolicy = retryPolicy
+        self.frontendBaseUrl = frontendBaseUrl.rstrip("/")
 
-    def sendEmail(self, recipient: str, subject: str, body_html: str) -> None:
-        msg = EmailMessage(
-            recipient_email=recipient, subject=subject, body_html=body_html
-        )
+    def sendEmail(self, recipient: str, subject: str, bodyHtml: str) -> None:
+        msg = EmailMessage(recipientEmail=recipient, subject=subject, bodyHtml=bodyHtml)
         runInBackground(self._send, msg)
 
-    def sendPasswordResetEmail(self, email: str, reset_token: str) -> None:
-        msg = self._buildPasswordResetEmail(email, reset_token)
+    def sendPasswordResetEmail(self, email: str, resetToken: str) -> None:
+        msg = self._buildPasswordResetEmail(email, resetToken)
         runInBackground(self._send, msg)
 
     def sendCalendarInviteEmail(
-        self, recipient: str, subject: str, body_html: str, event: EventData
+        self, recipient: str, subject: str, bodyHtml: str, event: EventData
     ) -> None:
-        runInBackground(self._sendCalendarInvite, recipient, subject, body_html, event)
+        runInBackground(self._sendCalendarInvite, recipient, subject, bodyHtml, event)
 
-    def _buildPasswordResetEmail(self, email: str, reset_token: str) -> EmailMessage:
-        query = urlencode({"token": reset_token})
-        reset_link = f"{self.frontend_base_url}{config.PASSWORD_RESET_PATH}?{query}"
+    def _buildPasswordResetEmail(self, email: str, resetToken: str) -> EmailMessage:
+        query = urlencode({"token": resetToken})
+        resetLink = f"{self.frontendBaseUrl}{config.PASSWORD_RESET_PATH}?{query}"
         return EmailMessage(
-            recipient_email=email,
+            recipientEmail=email,
             subject="EduEvent - reset hasła",
-            body_html=passwordResetHtml(reset_link),
+            bodyHtml=passwordResetHtml(resetLink),
         )
 
     def _sendCalendarInvite(
-        self, recipient: str, subject: str, body_html: str, event: EventData
+        self, recipient: str, subject: str, bodyHtml: str, event: EventData
     ) -> None:
-        ics_content = self.ical_generator.generateICSFile(event)
+        icsContent = self.icalGenerator.generateICSFile(event)
         attachment = Attachment(
-            file_name="invite.ics", mime_type="text/calendar", content=ics_content
+            fileName="invite.ics", mimeType="text/calendar", content=icsContent
         )
         msg = EmailMessage(
-            recipient_email=recipient,
+            recipientEmail=recipient,
             subject=subject,
-            body_html=body_html,
+            bodyHtml=bodyHtml,
             attachments=[attachment],
         )
         self._send(msg)
 
     def _send(self, msg: EmailMessage) -> None:
-        self.retry_policy.execute(self.smtp_gateway.send, msg)
-        logger.info("Email '%s' sent (%s)", msg.subject, msg.message_id)
+        self.retryPolicy.execute(self.smtpGateway.send, msg)
+        logger.info("Email '%s' sent (%s)", msg.subject, msg.messageId)

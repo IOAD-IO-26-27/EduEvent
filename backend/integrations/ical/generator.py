@@ -6,7 +6,7 @@ MAX_LINE_BYTES = 75
 
 
 class ICalGeneratorService:
-    def generateICSFile(self, event_data: EventData) -> bytes:
+    def generateICSFile(self, eventData: EventData) -> bytes:
         lines = [
             "BEGIN:VCALENDAR",
             "VERSION:2.0",
@@ -14,16 +14,16 @@ class ICalGeneratorService:
             "CALSCALE:GREGORIAN",
             "METHOD:PUBLISH",
             "BEGIN:VEVENT",
-            f"UID:event-{event_data.event_id}@eduevent",
+            f"UID:event-{eventData.eventId}@eduevent",
             f"DTSTAMP:{self._formatDate(datetime.now(timezone.utc))}",
-            f"DTSTART:{self._formatDate(event_data.start_timestamp)}",
-            f"DTEND:{self._formatDate(event_data.end_timestamp)}",
-            f"SUMMARY:{self._escapeText(event_data.title)}",
+            f"DTSTART:{self._formatDate(eventData.startTimestamp)}",
+            f"DTEND:{self._formatDate(eventData.endTimestamp)}",
+            f"SUMMARY:{self._escapeText(eventData.title)}",
         ]
-        if event_data.description:
-            lines.append(f"DESCRIPTION:{self._escapeText(event_data.description)}")
-        if event_data.location_name:
-            lines.append(f"LOCATION:{self._escapeText(event_data.location_name)}")
+        if eventData.description:
+            lines.append(f"DESCRIPTION:{self._escapeText(eventData.description)}")
+        if eventData.locationName:
+            lines.append(f"LOCATION:{self._escapeText(eventData.locationName)}")
         lines.append("END:VEVENT")
         lines.append("END:VCALENDAR")
 

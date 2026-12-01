@@ -15,53 +15,53 @@ EVENTS_URL = "https://graph.microsoft.com/v1.0/me/events"
 
 
 class OutlookCalendarClient(ICalendarProvider):
-    def createEvent(self, access_token: str, event: EventData) -> str:
+    def createEvent(self, accessToken: str, event: EventData) -> str:
         body = self.buildBody(event)
-        response = self.sendRequest("POST", EVENTS_URL, access_token, body)
+        response = self.sendRequest("POST", EVENTS_URL, accessToken, body)
         return response.json()["id"]
 
     def updateEvent(
-        self, access_token: str, external_event_id: str, event: EventData
+        self, accessToken: str, externalEventId: str, event: EventData
     ) -> None:
         body = self.buildBody(event)
-        url = f"{EVENTS_URL}/{external_event_id}"
-        self.sendRequest("PATCH", url, access_token, body)
+        url = f"{EVENTS_URL}/{externalEventId}"
+        self.sendRequest("PATCH", url, accessToken, body)
 
-    def deleteEvent(self, access_token: str, external_event_id: str) -> None:
-        url = f"{EVENTS_URL}/{external_event_id}"
+    def deleteEvent(self, accessToken: str, externalEventId: str) -> None:
+        url = f"{EVENTS_URL}/{externalEventId}"
         try:
-            self.sendRequest("DELETE", url, access_token, None)
+            self.sendRequest("DELETE", url, accessToken, None)
         except EventNotFoundError:
             pass
 
     def buildBody(self, event: EventData) -> dict:
-        event_link = f"{config.FRONTEND_BASE_URL}/event/{event.event_id}"
-        description = event_link
+        eventLink = f"{config.FRONTEND_BASE_URL}/event/{event.eventId}"
+        description = eventLink
         if event.description is not None:
-            description = event.description + "\n\n" + event_link
+            description = event.description + "\n\n" + eventLink
 
         location = ""
-        if event.location_name is not None:
-            location = event.location_name
+        if event.locationName is not None:
+            location = event.locationName
 
         return {
             "subject": event.title,
             "body": {"contentType": "text", "content": description},
             "location": {"displayName": location},
             "start": {
-                "dateTime": toUtcText(event.start_timestamp),
+                "dateTime": toUtcText(event.startTimestamp),
                 "timeZone": "UTC",
             },
             "end": {
-                "dateTime": toUtcText(event.end_timestamp),
+                "dateTime": toUtcText(event.endTimestamp),
                 "timeZone": "UTC",
             },
         }
 
     def sendRequest(
-        self, method: str, url: str, access_token: str, body: dict | None
+        self, method: str, url: str, accessToken: str, body: dict | None
     ) -> httpx.Response:
-        headers = {"Authorization": f"Bearer {access_token}"}
+        headers = {"Authorization": f"Bearer {accessToken}"}
         try:
             response = httpx.request(
                 method,

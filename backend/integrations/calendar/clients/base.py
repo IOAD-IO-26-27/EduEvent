@@ -5,15 +5,15 @@ from integrations.common.models import EventData
 
 class ICalendarProvider(ABC):
     @abstractmethod
-    def createEvent(self, access_token: str, event: EventData) -> str:
+    def createEvent(self, accessToken: str, event: EventData) -> str:
         pass
 
     @abstractmethod
     def updateEvent(
-        self, access_token: str, external_event_id: str, event: EventData
+        self, accessToken: str, externalEventId: str, event: EventData
     ) -> None:
         pass
 
     @abstractmethod
-    def deleteEvent(self, access_token: str, external_event_id: str) -> None:
+    def deleteEvent(self, accessToken: str, externalEventId: str) -> None:
         pass

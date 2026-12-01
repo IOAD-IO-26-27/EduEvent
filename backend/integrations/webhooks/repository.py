@@ -7,14 +7,14 @@ class WebhookRepository:
         with SessionLocal() as session:
             session.add(notification)
             session.commit()
-            return notification.webhook_id
+            return notification.webhookId
 
     def updateStatus(
-        self, webhook_id: int, status: str, retry_count: int, last_error: str | None
+        self, webhookId: int, status: str, retryCount: int, lastError: str | None
     ) -> None:
         with SessionLocal() as session:
-            notification = session.get(WebhookNotification, webhook_id)
+            notification = session.get(WebhookNotification, webhookId)
             notification.status = status
-            notification.retry_count = retry_count
-            notification.last_error = last_error
+            notification.retryCount = retryCount
+            notification.lastError = lastError
             session.commit()

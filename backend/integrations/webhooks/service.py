@@ -18,40 +18,40 @@ class WebhookService(IWebhookGateway):
     def __init__(
         self,
         repository: WebhookRepository,
-        retry_policy: RetryPolicy,
-        target_urls: list[str],
+        retryPolicy: RetryPolicy,
+        targetUrls: list[str],
         timeout: float,
     ):
         self.repository = repository
-        self.retry_policy = retry_policy
-        self.target_urls = target_urls
+        self.retryPolicy = retryPolicy
+        self.targetUrls = targetUrls
         self.timeout = timeout
 
-    def dispatchWebhook(self, event_type: str, payload: dict) -> None:
-        if len(self.target_urls) == 0:
-            logger.info("No webhook URLs configured, skipping '%s'", event_type)
+    def dispatchWebhook(self, eventType: str, payload: dict) -> None:
+        if len(self.targetUrls) == 0:
+            logger.info("No webhook URLs configured, skipping '%s'", eventType)
             return
-        for url in self.target_urls:
-            runInBackground(self._deliver, event_type, payload, url)
+        for url in self.targetUrls:
+            runInBackground(self._deliver, eventType, payload, url)
 
-    def _deliver(self, event_type: str, payload: dict, url: str) -> None:
+    def _deliver(self, eventType: str, payload: dict, url: str) -> None:
         notification = WebhookNotification(
-            event_type=event_type, payload_json=payload, target_url=url
+            eventType=eventType, payloadJson=payload, targetUrl=url
         )
-        webhook_id = self.repository.saveNotification(notification)
-        body = {"webhook_id": webhook_id, "event_type": event_type, "payload": payload}
+        webhookId = self.repository.saveNotification(notification)
+        body = {"webhookId": webhookId, "eventType": eventType, "payload": payload}
         attempts = []
         try:
-            self.retry_policy.execute(self._post, url, body, attempts)
+            self.retryPolicy.execute(self._post, url, body, attempts)
         except IntegrationError as error:
-            retry_count = len(attempts) - 1
-            self.repository.updateStatus(webhook_id, "FAILED", retry_count, str(error))
-            logger.error("Webhook '%s' to %s failed: %s", event_type, url, error)
+            retryCount = len(attempts) - 1
+            self.repository.updateStatus(webhookId, "FAILED", retryCount, str(error))
+            logger.error("Webhook '%s' to %s failed: %s", eventType, url, error)
             return
 
-        retry_count = len(attempts) - 1
-        self.repository.updateStatus(webhook_id, "SENT", retry_count, None)
-        logger.info("Webhook '%s' sent to %s", event_type, url)
+        retryCount = len(attempts) - 1
+        self.repository.updateStatus(webhookId, "SENT", retryCount, None)
+        logger.info("Webhook '%s' sent to %s", eventType, url)
 
     def _post(self, url: str, body: dict, attempts: list) -> None:
         attempts.append(url)

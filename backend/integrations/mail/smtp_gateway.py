@@ -43,7 +43,7 @@ class SMTPGateway:
             raise
         except Exception as error:
             raise self._mapError(error)
-        msg.is_sent = True
+        msg.isSent = True
 
     def _connect(self) -> smtplib.SMTP:
         context = ssl.create_default_context()
@@ -61,16 +61,16 @@ class SMTPGateway:
         return server
 
     def _buildMime(self, msg: EmailMessage) -> email.message.EmailMessage:
-        msg.message_id = make_msgid(domain="eduevent")
+        msg.messageId = make_msgid(domain="eduevent")
         mime = email.message.EmailMessage()
-        mime["Message-ID"] = msg.message_id
+        mime["Message-ID"] = msg.messageId
         mime["From"] = self.sender
-        mime["To"] = msg.recipient_email
+        mime["To"] = msg.recipientEmail
         mime["Subject"] = msg.subject
-        mime.set_content(msg.body_html, subtype="html")
+        mime.set_content(msg.bodyHtml, subtype="html")
 
         for attachment in msg.attachments:
-            maintype, subtype = attachment.mime_type.split("/")
+            maintype, subtype = attachment.mimeType.split("/")
             params = None
             if maintype == "text":
                 params = {"charset": "utf-8"}
@@ -78,7 +78,7 @@ class SMTPGateway:
                 attachment.content,
                 maintype=maintype,
                 subtype=subtype,
-                filename=attachment.file_name,
+                filename=attachment.fileName,
                 params=params,
             )
 

@@ -8,11 +8,11 @@ class OAuthTokenRepository:
             session.merge(token)
             session.commit()
 
-    def findByUserAndProvider(self, user_id: int, provider: str) -> OAuthToken | None:
+    def findByUserAndProvider(self, userId: int, provider: str) -> OAuthToken | None:
         with SessionLocal() as session:
             return (
                 session.query(OAuthToken)
-                .filter(OAuthToken.user_id == user_id, OAuthToken.provider == provider)
+                .filter(OAuthToken.userId == userId, OAuthToken.provider == provider)
                 .first()
             )
 
