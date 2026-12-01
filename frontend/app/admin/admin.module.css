@@ -1,0 +1,245 @@
+.shell {
+	--admin-surface: #ffffff;
+	--admin-muted: #5b6270;
+	--admin-border: #e3e6eb;
+	--admin-bg: #f6f7f9;
+	--admin-accent: #2f5bd3;
+	--admin-accent-soft: #e8eefc;
+	/* Text on --admin-accent: #ffffff on #2f5bd3 is about 5.9:1 (WCAG AA). */
+	--admin-on-accent: #ffffff;
+	--admin-radius: 10px;
+
+	flex: 1;
+	display: grid;
+	grid-template-columns: 1fr;
+	grid-template-rows: auto 1fr;
+	min-height: 100vh;
+	background: var(--admin-bg);
+	color: var(--foreground);
+	font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+	.shell {
+		--admin-surface: #15171c;
+		--admin-muted: #a0a6b2;
+		--admin-border: #2a2e36;
+		--admin-bg: #0d0e11;
+		--admin-accent: #8aa8ff;
+		--admin-accent-soft: #1d2640;
+		/* Dark text on the light accent: #0d0e11 on #8aa8ff is about 8.4:1. */
+		--admin-on-accent: #0d0e11;
+	}
+}
+
+.skipLink {
+	position: absolute;
+	left: 0.75rem;
+	top: -3rem;
+	z-index: 10;
+	padding: 0.5rem 0.75rem;
+	border-radius: var(--admin-radius);
+	background: var(--admin-accent);
+	color: var(--admin-on-accent);
+	font-weight: 600;
+}
+
+.skipLink:focus {
+	top: 0.75rem;
+}
+
+.skipLink:focus-visible {
+	outline: 2px solid var(--admin-accent);
+	outline-offset: 2px;
+}
+
+.sidebar {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 0.75rem 1rem;
+	background: var(--admin-surface);
+	border-bottom: 1px solid var(--admin-border);
+}
+
+.brand {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+}
+
+.brandName {
+	font-weight: 600;
+	font-size: 1rem;
+}
+
+.brandTag {
+	font-size: 0.8125rem;
+	color: var(--admin-muted);
+}
+
+.nav {
+	overflow-x: auto;
+}
+
+.navList {
+	display: flex;
+	gap: 0.25rem;
+	list-style: none;
+}
+
+.navLink {
+	display: block;
+	padding: 0.5rem 0.75rem;
+	border-radius: 8px;
+	color: var(--admin-muted);
+	font-size: 0.9375rem;
+	white-space: nowrap;
+}
+
+.navLink:hover {
+	color: var(--foreground);
+	background: var(--admin-bg);
+}
+
+.navLink:focus-visible,
+.quickLink:focus-visible,
+.backLink:focus-visible {
+	outline: 2px solid var(--admin-accent);
+	outline-offset: 2px;
+}
+
+.navLinkActive,
+.navLinkActive:hover {
+	color: var(--admin-accent);
+	background: var(--admin-accent-soft);
+	font-weight: 600;
+}
+
+.main {
+	width: 100%;
+	max-width: 72rem;
+	padding: 1.5rem 1rem 3rem;
+	margin: 0 auto;
+}
+
+.main:focus {
+	outline: none;
+}
+
+@media (min-width: 900px) {
+	.shell {
+		grid-template-columns: 15rem 1fr;
+		grid-template-rows: 1fr;
+	}
+
+	.sidebar {
+		position: sticky;
+		top: 0;
+		height: 100vh;
+		padding: 1.5rem 1rem;
+		border-bottom: none;
+		border-right: 1px solid var(--admin-border);
+		gap: 1.5rem;
+	}
+
+	.nav {
+		overflow-x: visible;
+	}
+
+	.navList {
+		flex-direction: column;
+	}
+
+	.main {
+		padding: 2rem 2rem 3rem;
+	}
+}
+
+.pageHeader {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1.5rem;
+}
+
+.pageTitle {
+	font-size: 1.5rem;
+	font-weight: 600;
+	line-height: 1.25;
+}
+
+.pageDescription {
+	margin-top: 0.25rem;
+	color: var(--admin-muted);
+	max-width: 48rem;
+}
+
+.pageActions {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.panel {
+	padding: 1.25rem;
+	background: var(--admin-surface);
+	border: 1px solid var(--admin-border);
+	border-radius: var(--admin-radius);
+}
+
+.panelMuted {
+	color: var(--admin-muted);
+}
+
+.quickLinks {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+	gap: 0.75rem;
+	list-style: none;
+}
+
+.quickLink {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	height: 100%;
+	padding: 1rem 1.125rem;
+	background: var(--admin-surface);
+	border: 1px solid var(--admin-border);
+	border-radius: var(--admin-radius);
+	transition: border-color 120ms ease;
+}
+
+.quickLink:hover {
+	border-color: var(--admin-accent);
+}
+
+.quickLinkTitle {
+	font-weight: 600;
+}
+
+.quickLinkText {
+	font-size: 0.875rem;
+	color: var(--admin-muted);
+}
+
+.backLink {
+	display: inline-block;
+	margin-bottom: 0.75rem;
+	color: var(--admin-accent);
+	font-size: 0.875rem;
+}
+
+.sectionTitle {
+	font-size: 1.0625rem;
+	font-weight: 600;
+	margin: 1.5rem 0 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.quickLink {
+		transition: none;
+	}
+}

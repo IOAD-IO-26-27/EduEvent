@@ -1,0 +1,185 @@
+import { describe, expect, test } from "bun:test"
+import { assertPaging } from "../_lib/api/accounts"
+import { createApiTransport, isApiError } from "../_lib/api/http"
+import { createAdminApi } from "../_lib/api/index"
+import { filenameFromDisposition } from "../_lib/api/reports"
+import type { SessionTokenProvider } from "../_lib/api/session"
+import { jsonResponse, mockFetch, type RecordedCall } from "./mockFetch"
+
+const BASE = "http://api.test"
+
+function setup(
+	respond: (call: RecordedCall) => Response,
+	getToken: SessionTokenProvider = () => "jwt",
+) {
+	const mock = mockFetch(respond)
+	const transport = createApiTransport({
+		baseUrl: BASE,
+		getToken,
+		fetchImpl: mock.fetch,
+	})
+	return { api: createAdminApi(transport), calls: mock.calls }
+}
+
+describe("AccountsApiClient (IAuthAPI, M3)", () => {
+	test("listUsers sends server-side paging and filters and returns the array as-is", async () => {
+		const users = [
+			{
+				userId: 1,
+				username: "ala",
+				createTimestamp: 1,
+				lastUpdateTimestamp: 2,
+			},
+		]
+		const { api, calls } = setup(() => jsonResponse(users))
+		const result = await api.accounts.listUsers({
+			page: 3,
+			size: 100,
+			loginDisabled: true,
+			permissions: ["admin"],
+		})
+		const query = "page=3&size=100&loginDisabled=true&permissions=admin"
+		expect(calls[0].method).toBe("GET")
+		expect(calls[0].url).toBe(`${BASE}/admin/user?${query}`)
+		expect(calls[0].headers.get("Authorization")).toBe("Bearer jwt")
+		expect(result).toEqual(users)
+	})
+
+	test("paging outside the contract is rejected before any request", async () => {
+		const { api, calls } = setup(() => jsonResponse([]))
+		expect(() => assertPaging({ size: 0 })).toThrow()
+		expect(() => assertPaging({ size: 101 })).toThrow()
+		expect(() => assertPaging({ page: 0 })).toThrow()
+		expect(() => assertPaging({ page: 1.5 })).toThrow()
+		expect(() => assertPaging({ page: 1, size: 1 })).not.toThrow()
+		expect(() => api.accounts.listUsers({ size: 500 })).toThrow()
+		expect(calls).toHaveLength(0)
+	})
+
+	test("getUser, getLoginHistory and updateUser target /admin/user/{id}", async () => {
+		const { api, calls } = setup((call) => {
+			if (call.method === "PATCH") return new Response(null, { status: 200 })
+			return jsonResponse(call.url.endsWith("/logins") ? [] : {})
+		})
+		await api.accounts.getUser("15")
+		await api.accounts.getLoginHistory("15")
+		await api.accounts.updateUser("15", { allowLogin: true })
+		expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+			`GET ${BASE}/admin/user/15`,
+			`GET ${BASE}/admin/user/15/logins`,
+			`PATCH ${BASE}/admin/user/15`,
+		])
+		expect(calls[2].body).toEqual({ allowLogin: true })
+	})
+
+	test("deactivateUsers sends the wire string[] unchanged and returns the backend array", async () => {
+		const { api, calls } = setup(() => jsonResponse(["a"]))
+		const done = await api.accounts.deactivateUsers(["a", "b"])
+		expect(calls[0].method).toBe("DELETE")
+		expect(calls[0].url).toBe(`${BASE}/admin/user`)
+		expect(calls[0].body).toEqual(["a", "b"])
+		expect(done).toEqual(["a"])
+	})
+})
+
+describe("EventsApiClient (IEventsAPI, M4)", () => {
+	test("GET/PUT/DELETE /event/categories, each with Bearer", async () => {
+		const { api, calls } = setup((call) => {
+			return jsonResponse(call.method === "GET" ? ["Sport"] : call.body)
+		})
+		expect(await api.events.listCategories()).toEqual(["Sport"])
+		expect(await api.events.addCategories(["Nauka"])).toEqual(["Nauka"])
+		expect(await api.events.deleteCategories(["Sport"])).toEqual(["Sport"])
+		expect(calls.map((c) => c.method)).toEqual(["GET", "PUT", "DELETE"])
+		for (const call of calls) {
+			expect(call.url).toBe(`${BASE}/event/categories`)
+			expect(call.headers.get("Authorization")).toBe("Bearer jwt")
+		}
+	})
+
+	test("no category request, including GET, is sent without a token", async () => {
+		const { api, calls } = setup(
+			() => jsonResponse(["Sport"]),
+			() => null,
+		)
+		const errors = await Promise.all([
+			api.events.listCategories().catch((e: unknown) => e),
+			api.events.addCategories(["Nauka"]).catch((e: unknown) => e),
+			api.events.deleteCategories(["Sport"]).catch((e: unknown) => e),
+		])
+		for (const error of errors) {
+			expect(isApiError(error) && error.kind).toBe("no_session")
+		}
+		expect(calls).toHaveLength(0)
+	})
+})
+
+describe("SearchAndReportsApiClient (ISearchReportsAPI, M6)", () => {
+	test("getSystemReport passes optional date filters only when set", async () => {
+		const report = {
+			totalUsers: 1,
+			totalEvents: 2,
+			totalRegistrations: 3,
+			totalAttendances: 4,
+		}
+		const { api, calls } = setup(() => jsonResponse(report))
+		expect(await api.reports.getSystemReport()).toEqual(report)
+		await api.reports.getSystemReport({ startDate: 100, endDate: 200 })
+		const dated = `${BASE}/admin/reports?startDate=100&endDate=200`
+		expect(calls[0].url).toBe(`${BASE}/admin/reports`)
+		expect(calls[1].url).toBe(dated)
+	})
+
+	test("exportSystemReport downloads an authorized binary with filename", async () => {
+		const headers = {
+			"Content-Type": "text/csv",
+			"Content-Disposition": 'attachment; filename="raport.csv"',
+		}
+		const { api, calls } = setup(() => {
+			return new Response("a,b\n1,2\n", { status: 200, headers })
+		})
+		const file = await api.reports.exportSystemReport("csv")
+		expect(calls[0].url).toBe(`${BASE}/admin/reports/export?format=csv`)
+		expect(calls[0].headers.get("Authorization")).toBe("Bearer jwt")
+		expect(calls[0].headers.get("Accept")).toBe("text/csv")
+		expect(file.filename).toBe("raport.csv")
+		expect(file.contentType).toBe("text/csv")
+		expect(await file.blob.text()).toBe("a,b\n1,2\n")
+	})
+
+	test("PDF export falls back to a default filename", async () => {
+		const pdfBytes = new Uint8Array([37, 80, 68, 70])
+		const { api } = setup(() => new Response(pdfBytes, { status: 200 }))
+		const file = await api.reports.exportSystemReport("pdf")
+		expect(file.filename).toBe("eduevent-raport.pdf")
+		expect(file.contentType).toBe("application/pdf")
+	})
+
+	test("filenameFromDisposition handles RFC 5987 and plain values", () => {
+		const encoded = "attachment; filename*=UTF-8''raport%202026.pdf"
+		const plain = "attachment; filename=r.csv"
+		expect(filenameFromDisposition(encoded, "x")).toBe("raport 2026.pdf")
+		expect(filenameFromDisposition(plain, "x")).toBe("r.csv")
+		expect(filenameFromDisposition("attachment", "x")).toBe("x")
+		expect(filenameFromDisposition(null, "x")).toBe("x")
+	})
+})
+
+describe("SettingsApiClient (/admin/settings)", () => {
+	test("GET and PATCH settings", async () => {
+		const settings = {
+			registrationEnabled: true,
+			defaultSeatingLimit: 30,
+			maxLoginAttempts: 5,
+		}
+		const { api, calls } = setup((call) => {
+			if (call.method === "GET") return jsonResponse(settings)
+			return new Response(null, { status: 200 })
+		})
+		expect(await api.settings.getSettings()).toEqual(settings)
+		await api.settings.updateSettings({ maxLoginAttempts: 3 })
+		expect(calls[1].method).toBe("PATCH")
+		expect(calls[1].url).toBe(`${BASE}/admin/settings`)
+		expect(calls[1].body).toEqual({ maxLoginAttempts: 3 })
+	})
+})
