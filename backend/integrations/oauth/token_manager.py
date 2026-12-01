@@ -29,6 +29,10 @@ class OAuthTokenManager:
         response_json = self.call_token_endpoint(provider, data)
         self.save_tokens(provider, user_id, response_json)
 
+    def is_connected(self, provider: str, user_id: int) -> bool:
+        token = self.repository.find_by_user_and_provider(user_id, provider)
+        return token is not None
+
     def get_access_token(self, provider: str, user_id: int) -> str | None:
         token = self.repository.find_by_user_and_provider(user_id, provider)
         if token is None:

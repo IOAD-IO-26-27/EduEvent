@@ -1,4 +1,7 @@
 from integrations import config
+from integrations.calendar.clients.google import GoogleCalendarClient
+from integrations.calendar.clients.outlook import OutlookCalendarClient
+from integrations.calendar.repository import CalendarSyncRepository
 from integrations.calendar.service import CalendarIntegrationService
 from integrations.common.retry_policy import RetryPolicy
 from integrations.ical.generator import ICalGeneratorService
@@ -12,7 +15,15 @@ from integrations.webhooks.service import WebhookService
 oauth_repository = OAuthTokenRepository()
 oauth_token_manager = OAuthTokenManager(oauth_repository)
 
-calendar_sync = CalendarIntegrationService()
+calendar_sync = CalendarIntegrationService(
+    repository=CalendarSyncRepository(),
+    token_manager=oauth_token_manager,
+    calendar_providers={
+        "google": GoogleCalendarClient(),
+        "microsoft": OutlookCalendarClient(),
+    },
+    retry_policy=RetryPolicy(),
+)
 
 smtp_gateway = SMTPGateway(
     host=config.SMTP_HOST,
