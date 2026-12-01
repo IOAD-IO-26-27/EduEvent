@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test"
 import { ApiError, buildUrl, createApiTransport } from "../_lib/api/http"
 import {
 	notifySessionExpired,
+	notifySharedSessionChanged,
 	onSessionExpired,
+	onSharedSessionChanged,
 	readSharedSessionToken,
 	registerSessionTokenProvider,
 	type SessionTokenProvider,
@@ -179,5 +181,15 @@ describe("shared session boundary", () => {
 		off()
 		notifySessionExpired()
 		expect(calls).toBe(1)
+	})
+
+	test("provider registration and token changes notify the guard", () => {
+		let changes = 0
+		const off = onSharedSessionChanged(() => changes++)
+		registerSessionTokenProvider(() => "shared-jwt")
+		notifySharedSessionChanged()
+		off()
+		registerSessionTokenProvider(() => null)
+		expect(changes).toBe(2)
 	})
 })

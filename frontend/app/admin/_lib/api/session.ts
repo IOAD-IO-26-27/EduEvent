@@ -11,11 +11,26 @@ type MaybeToken = string | null | undefined
 export type SessionTokenProvider = () => MaybeToken | Promise<MaybeToken>
 
 let tokenProvider: SessionTokenProvider = () => null
+type Listener = () => void
+const changeListeners = new Set<Listener>()
 
 export function registerSessionTokenProvider(
 	provider: SessionTokenProvider,
 ): void {
 	tokenProvider = provider
+	notifySharedSessionChanged()
+}
+
+/** M2 calls this when the current token changes under an existing provider. */
+export function notifySharedSessionChanged(): void {
+	for (const listener of changeListeners) listener()
+}
+
+export function onSharedSessionChanged(listener: Listener): () => void {
+	changeListeners.add(listener)
+	return () => {
+		changeListeners.delete(listener)
+	}
 }
 
 export async function readSharedSessionToken(): Promise<string | null> {
@@ -23,7 +38,6 @@ export async function readSharedSessionToken(): Promise<string | null> {
 	return typeof token === "string" && token.trim() !== "" ? token : null
 }
 
-type Listener = () => void
 const expiryListeners = new Set<Listener>()
 
 /** Subscribe to `401 Unauthorized` responses observed during panel use. */

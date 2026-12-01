@@ -40,5 +40,9 @@ export const adminApi: AdminApi = createAdminApi(
 
 export { ApiError, isApiError } from "./http"
 export type { ApiErrorKind } from "./http"
-export { onSessionExpired, registerSessionTokenProvider } from "./session"
+export {
+	notifySharedSessionChanged,
+	onSessionExpired,
+	registerSessionTokenProvider,
+} from "./session"
 export type * from "./types"

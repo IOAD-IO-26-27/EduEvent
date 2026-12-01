@@ -1,4 +1,5 @@
-.shell {
+.shell,
+.guard {
 	--admin-surface: #ffffff;
 	--admin-muted: #5b6270;
 	--admin-border: #e3e6eb;
@@ -8,19 +9,22 @@
 	/* Text on --admin-accent: #ffffff on #2f5bd3 is about 5.9:1 (WCAG AA). */
 	--admin-on-accent: #ffffff;
 	--admin-radius: 10px;
-
-	flex: 1;
-	display: grid;
-	grid-template-columns: 1fr;
-	grid-template-rows: auto 1fr;
-	min-height: 100vh;
 	background: var(--admin-bg);
 	color: var(--foreground);
 	font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
+.shell {
+	flex: 1;
+	display: grid;
+	grid-template-columns: 1fr;
+	grid-template-rows: auto 1fr;
+	min-height: 100vh;
+}
+
 @media (prefers-color-scheme: dark) {
-	.shell {
+	.shell,
+	.guard {
 		--admin-surface: #15171c;
 		--admin-muted: #a0a6b2;
 		--admin-border: #2a2e36;
@@ -236,6 +240,34 @@
 	font-size: 1.0625rem;
 	font-weight: 600;
 	margin: 1.5rem 0 0.75rem;
+}
+
+.guard {
+	display: grid;
+	place-items: center;
+	min-height: 100vh;
+	padding: 1rem;
+}
+
+.guard .panel {
+	width: min(100%, 30rem);
+}
+
+.guardAction {
+	display: inline-block;
+	margin-top: 1rem;
+	padding: 0.625rem 0.875rem;
+	border: 1px solid var(--admin-accent);
+	border-radius: 8px;
+	background: transparent;
+	color: var(--admin-accent);
+	font: inherit;
+	cursor: pointer;
+}
+
+.guardAction:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

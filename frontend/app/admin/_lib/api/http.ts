@@ -115,6 +115,7 @@ export function createApiTransport(config: ApiTransportConfig): ApiTransport {
 		}
 
 		const token = normalizeToken(await config.getToken())
+		options.signal?.throwIfAborted()
 		if (!token) throw new ApiError("no_session", "Brak aktywnej sesji.")
 
 		const headers = new Headers({ Authorization: `Bearer ${token}` })
@@ -135,6 +136,7 @@ export function createApiTransport(config: ApiTransportConfig): ApiTransport {
 				headers,
 				body,
 				signal: options.signal,
+				cache: "no-store",
 			})
 		} catch (cause) {
 			if (cause instanceof DOMException && cause.name === "AbortError") {
@@ -143,6 +145,7 @@ export function createApiTransport(config: ApiTransportConfig): ApiTransport {
 			throw new ApiError("network", "Nie udało się połączyć z serwerem.")
 		}
 
+		options.signal?.throwIfAborted()
 		if (!response.ok) {
 			if (response.status === 401) config.onUnauthorized?.()
 			throw errorFor(response.status)
