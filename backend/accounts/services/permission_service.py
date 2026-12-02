@@ -1,3 +1,5 @@
+from abc import ABC, abstractmethod
+
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -15,9 +17,22 @@ class UnauthorizedError(Exception):
     pass
 
 
-class PermissionService:
-    # Interfejs IPermissions – używają go nasze routery oraz moduły M4, M6 i M7:
-    #   from accounts.services.permission_service import permissionService
+class IPermissions(ABC):
+
+    @abstractmethod
+    def getCurrentUser(self, token: str) -> CurrentUser:
+        pass
+
+    @abstractmethod
+    def hasPermission(self, user: CurrentUser, permission: str) -> bool:
+        pass
+
+    @abstractmethod
+    def requirePermission(self, permission: str):
+        pass
+
+
+class PermissionService(IPermissions):
 
     def getCurrentUser(self, token: str) -> CurrentUser:
         try:
@@ -46,25 +61,25 @@ class PermissionService:
         # administrator ma wszystkie uprawnienia
         return permission in user.permissions or "admin" in user.permissions
 
-    def requirePermission(
-        self,
-        permission: str | None = None,
-        message: str = "User doesn't have permission",
-    ):
-        # Zwraca zależność FastAPI
+    def requirePermission(self, permission: str | None = None, message: str = None):
+        # Zwraca zależność FastAPI.
         # Bez argumentu sprawdza tylko, czy użytkownik jest zalogowany.
         # message - parametr do komunikatów, który każdy moduł może dostosować
         def dependency(
             credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
         ) -> CurrentUser:
             if credentials is None:
-                raise HTTPException(401, "Access token is missing or invalid")
+                raise HTTPException(
+                    401, message or "Access token is missing or invalid"
+                )
             try:
                 user = self.getCurrentUser(credentials.credentials)
             except UnauthorizedError:
-                raise HTTPException(401, "Access token is missing or invalid")
+                raise HTTPException(
+                    401, message or "Access token is missing or invalid"
+                )
             if permission is not None and not self.hasPermission(user, permission):
-                raise HTTPException(401, message)
+                raise HTTPException(401, message or "User doesn't have permission")
             return user
 
         return dependency
