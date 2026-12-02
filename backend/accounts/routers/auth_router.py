@@ -1,16 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
-
 from accounts.db import getSession
 from accounts.schemas import (
     CurrentUser,
     LoginRequest,
     RefreshRequest,
     RegisterRequest,
+    ResetConfirm,
+    ResetRequest,
     TokenPair,
 )
 from accounts.services.auth_service import (
     AuthService,
     InvalidCredentialsError,
+    InvalidResetRequestError,
     UserAlreadyExistsError,
 )
 from accounts.services.permission_service import requireLogin
@@ -48,3 +50,17 @@ def logout(
     currentUser: CurrentUser = Depends(requireLogin), session=Depends(getSession)
 ):
     AuthService(session).logout(currentUser.id)
+
+
+@router.post("/auth/password-reset/request")
+def requestPasswordReset(body: ResetRequest, session=Depends(getSession)):
+    # zawsze 200, nawet jak konta nie ma (openapi.yml)
+    AuthService(session).requestPasswordReset(body.email)
+
+
+@router.post("/auth/password-reset/confirm")
+def confirmPasswordReset(body: ResetConfirm, session=Depends(getSession)):
+    try:
+        AuthService(session).confirmPasswordReset(body.requestId, body.newPassword)
+    except InvalidResetRequestError:
+        raise HTTPException(400, "Reset request is invalid or expired.")
