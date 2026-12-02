@@ -22,6 +22,10 @@ class FakeRepository:
 
     def __init__(self) -> None:
         self.users = {1, 2}
+        self.user_emails: dict[int, str] = {
+            1: "user1@eduevent.test",
+            2: "user2@eduevent.test",
+        }
         self.notifications: dict[int, dict[str, Any]] = {}
         self.user_notifications: dict[tuple[int, int], bool] = {}
         self.settings: dict[int, bool] = {}
@@ -66,9 +70,7 @@ class FakeRepository:
     def update_read_flags(self, user_id, updates):
         self._maybe_fail()
         for item in updates:
-            self.user_notifications[(item["notificationId"], user_id)] = item[
-                "read"
-            ]
+            self.user_notifications[(item["notificationId"], user_id)] = item["read"]
 
     def create_notification_for_users(self, user_ids, title, detail=None):
         self._maybe_fail()
@@ -93,6 +95,13 @@ class FakeRepository:
     def get_users_with_email_enabled(self, user_ids):
         return [u for u in set(user_ids) if self.settings.get(u)]
 
+    def get_opted_in_user_emails(self, user_ids):
+        return [
+            self.user_emails[u]
+            for u in sorted(set(user_ids))
+            if self.settings.get(u) and u in self.user_emails
+        ]
+
     def save_push_subscription(self, user_id, endpoint, auth, p256dh):
         self._maybe_fail()
         self.subscriptions[endpoint] = {
@@ -101,9 +110,7 @@ class FakeRepository:
             "p256dh": p256dh,
         }
 
-    def update_push_subscription(
-        self, user_id, old_endpoint, endpoint, auth, p256dh
-    ):
+    def update_push_subscription(self, user_id, old_endpoint, endpoint, auth, p256dh):
         self._maybe_fail()
         self.delete_push_subscription(user_id, old_endpoint)
         self.save_push_subscription(user_id, endpoint, auth, p256dh)
@@ -128,17 +135,32 @@ class FakeRepository:
 class FakeMailGateway:
     def __init__(self) -> None:
         self.sent: list[dict[str, Any]] = []
+        self.calendar_invites: list[dict[str, Any]] = []
 
-    def send_email(self, user_ids, subject, body, event_data=None):
-        self.sent.append({"user_ids": user_ids, "subject": subject})
+    def sendEmail(self, recipient: str, subject: str, bodyHtml: str) -> None:
+        self.sent.append(
+            {"recipient": recipient, "subject": subject, "bodyHtml": bodyHtml}
+        )
+
+    def sendCalendarInviteEmail(
+        self, recipient: str, subject: str, bodyHtml: str, event: Any
+    ) -> None:
+        self.calendar_invites.append(
+            {
+                "recipient": recipient,
+                "subject": subject,
+                "bodyHtml": bodyHtml,
+                "event": event,
+            }
+        )
 
 
 class FakeWebhookGateway:
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
 
-    def trigger_webhook(self, event_type, payload):
-        self.calls.append((event_type, payload))
+    def dispatchWebhook(self, eventType: str, payload: dict[str, Any]) -> None:
+        self.calls.append((eventType, payload))
 
 
 @pytest.fixture

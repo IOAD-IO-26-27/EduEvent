@@ -1,14 +1,11 @@
-import logging
-from typing import Any
-
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from core.database import get_db
+from notification.integrations_m5 import load_module5_gateways
 from notification.interfaces import (
     CurrentUser,
-    EventData,
     IMailGateway,
     IPermissions,
     IWebhookGateway,
@@ -19,47 +16,40 @@ from notification.services.notification_service import NotificationService
 from notification.services.push_service import PushService
 from notification.services.settings_service import SettingsService
 
-logger = logging.getLogger(__name__)
-
 bearer_scheme = HTTPBearer(auto_error=False)
 
-
-class _DefaultMailGateway:
-    """Domyślny adapter IMailGateway delegujący wysyłkę do Modułu 5."""
-
-    def send_email(
-        self,
-        user_ids: list[int],
-        subject: str,
-        body: str,
-        event_data: EventData | None = None,
-    ) -> None:
-        logger.info(
-            "Delegated email to Module 5 (IMailGateway) for users=%s, subject=%r.",
-            user_ids,
-            subject,
-        )
-
-
-class _DefaultWebhookGateway:
-    """Domyślny adapter IWebhookGateway delegujący webhooki do Modułu 5."""
-
-    def trigger_webhook(
-        self, event_type: str, payload: dict[str, Any]
-    ) -> None:
-        logger.info(
-            "Delegated webhook to Module 5 (IWebhookGateway): type=%s.",
-            event_type,
-        )
-
-
 _permissions_provider: IPermissions | None = None
+_mail_gateway: IMailGateway | None = None
+_webhook_gateway: IWebhookGateway | None = None
 
 
 def configure_permissions_provider(provider: IPermissions) -> None:
     """Pozwala podpiąć implementację IPermissions z Modułu 3 przy starcie aplikacji."""
     global _permissions_provider
     _permissions_provider = provider
+
+
+def configure_mail_gateway(gateway: IMailGateway) -> None:
+    """Pozwala ręcznie podpiąć implementację IMailGateway (Moduł 5)."""
+    global _mail_gateway
+    _mail_gateway = gateway
+
+
+def configure_webhook_gateway(gateway: IWebhookGateway) -> None:
+    """Pozwala ręcznie podpiąć implementację IWebhookGateway (Moduł 5)."""
+    global _webhook_gateway
+    _webhook_gateway = gateway
+
+
+def _ensure_module5_gateways() -> tuple[IMailGateway, IWebhookGateway]:
+    global _mail_gateway, _webhook_gateway
+    if _mail_gateway is None or _webhook_gateway is None:
+        loaded_mail, loaded_webhook = load_module5_gateways()
+        if _mail_gateway is None:
+            _mail_gateway = loaded_mail
+        if _webhook_gateway is None:
+            _webhook_gateway = loaded_webhook
+    return _mail_gateway, _webhook_gateway
 
 
 def get_current_user(
@@ -92,11 +82,13 @@ def get_notification_repository(
 
 
 def get_mail_gateway() -> IMailGateway:
-    return _DefaultMailGateway()
+    mail_gateway, _ = _ensure_module5_gateways()
+    return mail_gateway
 
 
 def get_webhook_gateway() -> IWebhookGateway:
-    return _DefaultWebhookGateway()
+    _, webhook_gateway = _ensure_module5_gateways()
+    return webhook_gateway
 
 
 def get_notification_service(

@@ -1,7 +1,10 @@
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 import json
 import logging
 from typing import Any
 
+from notification.integrations_m5 import build_notification_html, to_m5_event_data
 from notification.interfaces import (
     EventData,
     IMailGateway,
@@ -9,8 +12,11 @@ from notification.interfaces import (
     IWebhookGateway,
 )
 from notification.repository import NotificationRepository
+from notification.vapid import SubscriptionExpiredError, send_web_push_notification
 
 logger = logging.getLogger(__name__)
+
+PushSender = Callable[[dict[str, Any], str], Any]
 
 
 class DispatcherService(INotifTrigger):
@@ -21,10 +27,14 @@ class DispatcherService(INotifTrigger):
         repository: NotificationRepository,
         mail_gateway: IMailGateway,
         webhook_gateway: IWebhookGateway,
+        push_sender: PushSender | None = None,
     ) -> None:
         self.repository = repository
         self.mail_gateway = mail_gateway
         self.webhook_gateway = webhook_gateway
+        self.push_sender: PushSender = (
+            push_sender if push_sender is not None else send_web_push_notification
+        )
 
     def handle_event_trigger(
         self,
@@ -85,11 +95,39 @@ class DispatcherService(INotifTrigger):
         subscriptions = self.repository.get_push_subscriptions_by_user_ids(
             user_ids=user_ids
         )
-        logger.info(
-            "Prepared Web Push dispatch for %d active subscriptions (payload=%s).",
-            len(subscriptions),
-            payload,
-        )
+        if not subscriptions:
+            return
+
+        expired: list[tuple[int, str]] = []
+
+        def _dispatch_one(sub: dict[str, Any]) -> None:
+            try:
+                self.push_sender(sub, payload)
+            except SubscriptionExpiredError:
+                expired.append((sub["user_id"], sub["endpoint"]))
+            except Exception as exc:
+                logger.error(
+                    "Unexpected Web Push error for endpoint=%s: %s",
+                    sub.get("endpoint"),
+                    exc,
+                )
+
+        if len(subscriptions) == 1:
+            _dispatch_one(subscriptions[0])
+        else:
+            with ThreadPoolExecutor(max_workers=min(8, len(subscriptions))) as executor:
+                list(executor.map(_dispatch_one, subscriptions))
+
+        if expired:
+            try:
+                for uid, endpoint in expired:
+                    self.repository.delete_push_subscription(
+                        user_id=uid, endpoint=endpoint
+                    )
+                self.repository.commit()
+            except Exception:
+                self.repository.rollback()
+                logger.exception("Failed to remove expired push subscriptions.")
 
     def _delegate_email_if_enabled(
         self,
@@ -98,15 +136,34 @@ class DispatcherService(INotifTrigger):
         body: str,
         event_data: EventData | None = None,
     ) -> None:
-        opted_in_users = self.repository.get_users_with_email_enabled(user_ids)
-        if not opted_in_users:
+        recipient_emails = self.repository.get_opted_in_user_emails(user_ids)
+        if not recipient_emails:
             return
-        self.mail_gateway.send_email(
-            user_ids=opted_in_users,
-            subject=subject,
-            body=body,
-            event_data=event_data,
+
+        body_html = build_notification_html(subject=subject, body=body)
+        has_calendar_window = (
+            event_data is not None
+            and event_data.start_timestamp is not None
+            and event_data.end_timestamp is not None
         )
+
+        if has_calendar_window and event_data is not None:
+            m5_event = to_m5_event_data(event_data)
+            for email in recipient_emails:
+                self.mail_gateway.sendCalendarInviteEmail(
+                    recipient=email,
+                    subject=subject,
+                    bodyHtml=body_html,
+                    event=m5_event,
+                )
+            return
+
+        for email in recipient_emails:
+            self.mail_gateway.sendEmail(
+                recipient=email,
+                subject=subject,
+                bodyHtml=body_html,
+            )
 
     def _delegate_webhook(
         self,
@@ -120,9 +177,7 @@ class DispatcherService(INotifTrigger):
         }
         if event_data is not None:
             payload["title"] = event_data.title
-        self.webhook_gateway.trigger_webhook(
-            event_type=trigger_type, payload=payload
-        )
+        self.webhook_gateway.dispatchWebhook(eventType=trigger_type, payload=payload)
 
     @staticmethod
     def _build_message(
@@ -130,9 +185,7 @@ class DispatcherService(INotifTrigger):
         trigger_type: str,
         event_data: EventData | None = None,
     ) -> tuple[str, str]:
-        event_title = (
-            event_data.title if event_data is not None else f"#{event_id}"
-        )
+        event_title = event_data.title if event_data is not None else f"#{event_id}"
         return (
             f"Aktualizacja wydarzenia: {event_title}",
             f"Zdarzenie systemowe ({trigger_type}) dla wydarzenia {event_title}.",

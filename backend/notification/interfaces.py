@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Protocol
 
 
@@ -18,8 +19,8 @@ class EventData:
     event_id: int
     title: str
     description: str | None = None
-    start_timestamp: int | None = None
-    end_timestamp: int | None = None
+    start_timestamp: datetime | int | None = None
+    end_timestamp: datetime | int | None = None
     location_name: str | None = None
 
 
@@ -42,22 +43,20 @@ class INotifTrigger(Protocol):
 
 
 class IMailGateway(Protocol):
-    """Interfejs Modułu 5 do delegowania fizycznej wysyłki wiadomości e-mail (SMTP / .ics)."""
+    """Kontrakt Modułu 5 (integrations.mail.interface.IMailGateway)."""
 
-    def send_email(
+    def sendEmail(self, recipient: str, subject: str, bodyHtml: str) -> None: ...
+
+    def sendCalendarInviteEmail(
         self,
-        user_ids: list[int],
+        recipient: str,
         subject: str,
-        body: str,
-        event_data: EventData | None = None,
+        bodyHtml: str,
+        event: Any,
     ) -> None: ...
 
 
 class IWebhookGateway(Protocol):
-    """Interfejs Modułu 5 do delegowania wywołań zewnętrznych webhooków."""
+    """Kontrakt Modułu 5 (integrations.webhooks.interface.IWebhookGateway)."""
 
-    def trigger_webhook(
-        self,
-        event_type: str,
-        payload: dict[str, Any],
-    ) -> None: ...
+    def dispatchWebhook(self, eventType: str, payload: dict[str, Any]) -> None: ...

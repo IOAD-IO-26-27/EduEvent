@@ -6,6 +6,9 @@ services:
         environment:
             - PORT=8000
             - DATABASE_URL=postgresql://${BACKEND_USER}:${BACKEND_PASSWORD}@db:5432/${POSTGRES_DB}
+            - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
+            - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
+            - VAPID_SUBJECT=${VAPID_SUBJECT:-mailto:admin@eduevent.test}
 
     frontend:
         build:
@@ -16,4 +19,5 @@ services:
             - /app/node_modules
         environment:
             - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+            - NEXT_PUBLIC_VAPID_PUBLIC_KEY=${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
             - WATCHPACK_POLLING=true
