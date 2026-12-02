@@ -12,8 +12,7 @@ router = APIRouter(tags=["user"])
 def getMe(
     currentUser: CurrentUser = Depends(requireLogin), session=Depends(getSession)
 ):
-    user = AccountService(session).getProfile(currentUser.id)
-    return UserProfile.model_validate(user, from_attributes=True)
+    return AccountService(session).getProfile(currentUser.id)
 
 
 @router.patch("/user")
@@ -30,7 +29,6 @@ def updateMe(
 )
 def getPublicProfile(id: int, session=Depends(getSession)):
     try:
-        user = AccountService(session).getPublicProfile(id)
+        return AccountService(session).getPublicProfile(id)
     except UserNotFoundError:
         raise HTTPException(404, "User doesn't exist.")
-    return PublicProfile.model_validate(user, from_attributes=True)

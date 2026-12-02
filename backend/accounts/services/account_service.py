@@ -1,6 +1,5 @@
-from accounts.models import User
 from accounts.repositories.user_repository import UserRepository
-from accounts.schemas import UserUpdate
+from accounts.schemas import PublicProfile, UserProfile, UserUpdate
 
 
 class UserNotFoundError(Exception):
@@ -12,14 +11,15 @@ class AccountService:
     def __init__(self, session):
         self._users = UserRepository(session)
 
-    def getProfile(self, userId: int) -> User:
-        return self._users.findById(userId)
+    def getProfile(self, userId: int) -> UserProfile:
+        user = self._users.findById(userId)
+        return UserProfile.model_validate(user, from_attributes=True)
 
-    def getPublicProfile(self, id: int) -> User:
+    def getPublicProfile(self, id: int) -> PublicProfile:
         user = self._users.findById(id)
         if user is None or not user.isActive():
             raise UserNotFoundError()
-        return user
+        return PublicProfile.model_validate(user, from_attributes=True)
 
     def updateProfile(self, userId: int, data: UserUpdate):
         user = self._users.findById(userId)
