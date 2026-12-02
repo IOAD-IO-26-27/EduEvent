@@ -104,7 +104,8 @@ class AuthService:
         if user is None or not user.isActive():
             return
 
-        request = self._resetRequests.add(PasswordResetRequest(userId=user.id))
+        request = PasswordResetRequest(userId=user.id)
+        self._resetRequests.add(request)
         self._users.commit()
 
         # TODO(architekci): openapi.yml przesyła requestId, a w tabeli
@@ -153,10 +154,10 @@ class AuthService:
         self._history.add(
             LoginHistoryEntry(userId=user.id, method="password", success=False)
         )
-        # liczymy próby z ostatnich minut, ale nie sprzed ostatniej zmiany konta -
-        # po odblokowaniu przez administratora licznik zaczyna się od nowa
-        since = max(utcnow() - self._lockWindow, user.lastUpdateTimestamp)
-        failed = self._history.countFailedSince(user.id, since)
+        # TODO(architekci): po ręcznym odblokowaniu przez administratora nieudane
+        #  próby sprzed odblokowania (z tego samego okna czasowego) nadal się liczą,
+        #  więc jedna pomyłka może od razu znów zablokować konto - do uzgodnienia
+        failed = self._history.countFailedSince(user.id, utcnow() - self._lockWindow)
         if failed >= self._lockThreshold:
             user.lock()
         self._users.commit()

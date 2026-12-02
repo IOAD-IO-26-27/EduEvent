@@ -6,7 +6,7 @@ from accounts.repositories.base import BaseRepository
 
 class PasswordResetRepository(BaseRepository):
 
-    def add(self, request: PasswordResetRequest) -> PasswordResetRequest:
+    def add(self, request: PasswordResetRequest):
         self._session.add(request)
         # flush, żeby żądanie dostało id (requestId wysyłany w mailu)
         self._session.flush()
@@ -26,7 +26,6 @@ class PasswordResetRepository(BaseRepository):
             )
             .execution_options(synchronize_session=False)
         )
-        return request
 
     def findActive(self, id: int) -> PasswordResetRequest | None:
         return self._session.scalars(
