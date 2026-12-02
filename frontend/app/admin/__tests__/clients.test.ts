@@ -159,10 +159,32 @@ describe("EventsApiClient (IEventsAPI, M4)", () => {
 		expect(await api.events.addCategories(["Nauka"])).toEqual(["Nauka"])
 		expect(await api.events.deleteCategories(["Sport"])).toEqual(["Sport"])
 		expect(calls.map((c) => c.method)).toEqual(["GET", "PUT", "DELETE"])
+		expect(calls[1].body).toEqual(["Nauka"])
+		expect(calls[2].body).toEqual(["Sport"])
 		for (const call of calls) {
 			expect(call.url).toBe(`${BASE}/event/categories`)
 			expect(call.headers.get("Authorization")).toBe("Bearer jwt")
 		}
+	})
+
+	test("category mutations preserve partial results and reject malformed data", async () => {
+		const { api } = setup((call) =>
+			jsonResponse(call.method === "PUT" ? ["Nauka"] : "Sport"),
+		)
+		expect(await api.events.addCategories(["Nauka", "Sport"])).toEqual([
+			"Nauka",
+		])
+		await expect(api.events.deleteCategories(["Sport"])).rejects.toThrow(
+			TypeError,
+		)
+	})
+
+	test("categorization conflict is available to the caller", async () => {
+		const { api } = setup(() => jsonResponse({}, 409))
+		const error = await api.events
+			.addCategories(["Nauka"])
+			.catch((cause: unknown) => cause)
+		expect(isApiError(error) && error.status).toBe(409)
 	})
 
 	test("no category request, including GET, is sent without a token", async () => {

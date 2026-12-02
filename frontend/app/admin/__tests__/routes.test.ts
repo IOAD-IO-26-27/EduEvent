@@ -48,6 +48,7 @@ describe("admin route structure", () => {
 	test("M2 boundaries point to shared login and event editing", () => {
 		expect(M2_ROUTES.login).toBe("/login")
 		expect(eventEditPath(7)).toBe("/event/7/edit")
+		expect(eventEditPath("a/b?#")).toBe("/event/a%2Fb%3F%23/edit")
 	})
 })
 

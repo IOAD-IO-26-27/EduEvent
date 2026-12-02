@@ -1,4 +1,4 @@
-import type { ApiTransport } from "./http"
+import type { ApiTransport, RequestOptions } from "./http"
 import type { CategoryNamesDto } from "./types"
 
 const CATEGORIES_PATH = "/event/categories"
@@ -7,9 +7,15 @@ const CATEGORIES_PATH = "/event/categories"
 export interface EventsApiClient {
 	listCategories(signal?: AbortSignal): Promise<CategoryNamesDto>
 	/** Returns the categories the backend actually added (may be partial). */
-	addCategories(names: CategoryNamesDto): Promise<CategoryNamesDto>
+	addCategories(
+		names: CategoryNamesDto,
+		signal?: AbortSignal,
+	): Promise<CategoryNamesDto>
 	/** Returns the categories the backend actually deleted (may be partial). */
-	deleteCategories(names: CategoryNamesDto): Promise<CategoryNamesDto>
+	deleteCategories(
+		names: CategoryNamesDto,
+		signal?: AbortSignal,
+	): Promise<CategoryNamesDto>
 }
 
 /**
@@ -20,26 +26,41 @@ export interface EventsApiClient {
 export function createEventsApiClient(
 	transport: ApiTransport,
 ): EventsApiClient {
+	async function requestCategories(
+		options: Omit<RequestOptions, "path">,
+	): Promise<CategoryNamesDto> {
+		const names = await transport.json<unknown>({
+			...options,
+			path: CATEGORIES_PATH,
+		})
+		if (
+			!Array.isArray(names) ||
+			!names.every((name: unknown): name is string => typeof name === "string")
+		) {
+			throw new TypeError("Invalid event categories response")
+		}
+		return names
+	}
+
 	return {
 		listCategories(signal) {
-			return transport.json<CategoryNamesDto>({
+			return requestCategories({
 				method: "GET",
-				path: CATEGORIES_PATH,
 				signal,
 			})
 		},
-		addCategories(names) {
-			return transport.json<CategoryNamesDto>({
+		addCategories(names, signal) {
+			return requestCategories({
 				method: "PUT",
-				path: CATEGORIES_PATH,
 				body: names,
+				signal,
 			})
 		},
-		deleteCategories(names) {
-			return transport.json<CategoryNamesDto>({
+		deleteCategories(names, signal) {
+			return requestCategories({
 				method: "DELETE",
-				path: CATEGORIES_PATH,
 				body: names,
+				signal,
 			})
 		},
 	}
