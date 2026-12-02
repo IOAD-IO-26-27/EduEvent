@@ -168,12 +168,62 @@ def test_delete_push(client, repo):
     assert repo.subscriptions == {}
 
 
+# --- walidacja schematów Pydantic ---------------------------------------
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"endpoint": "x"},
+        {"keys": {"auth": "a", "p256dh": "b"}},
+        {"endpoint": "x", "keys": {"auth": "a"}},
+        {"endpoint": "", "keys": {"auth": "a", "p256dh": "b"}},
+        "nie-obiekt",
+    ],
+)
+def test_register_push_invalid_body_is_422(client, repo, body):
+    assert client.post(PUSH, json=body).status_code == 422
+    assert repo.subscriptions == {} and repo.commits == 0
+
+
+def test_update_push_invalid_body_is_422(client):
+    assert client.patch(PUSH, json={"oldEndpoint": "x"}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        [{"notificationId": "abc", "read": True}],
+        [{"read": True}],
+        [{"notificationId": 1}],
+        {"notificationId": 1, "read": True},
+    ],
+)
+def test_mark_read_invalid_body_is_422(client, repo, body):
+    assert client.patch("/user/notifications", json=body).status_code == 422
+    assert repo.commits == 0
+
+
+def test_settings_invalid_type_is_422(client):
+    r = client.patch("/user/settings", json={"emailNotifications": "kto wie"})
+    assert r.status_code == 422
+
+
+def test_response_matches_openapi_shape(client, repo):
+    repo.add_notification(1, "a")
+    item = client.get("/user/notifications").json()["data"][0]
+    assert set(item) == {"id", "title", "description", "timestamp", "read"}
+    assert set(client.get("/user/notifications").json()["pagination"]) == {
+        "page",
+        "size",
+        "totalItems",
+        "totalPages",
+        "hasNext",
+        "hasPrevious",
+    }
+
+
 # --- znane luki (xfail: pokazują, co jeszcze trzeba naprawić) -----------
-
-
-@pytest.mark.xfail(reason="Brak schematów Pydantic: zły body daje 500", strict=True)
-def test_register_push_invalid_body_is_422(client):
-    assert client.post(PUSH, json={"endpoint": "x"}).status_code == 422
 
 
 @pytest.mark.xfail(
