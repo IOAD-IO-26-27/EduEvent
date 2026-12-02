@@ -3,7 +3,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from search_reports.db import getSession
-from search_reports.models import MAX_DB_INT
+from search_reports.models import MAX_DB_INT, MAX_TIMESTAMP, MIN_TIMESTAMP
 from search_reports.permissions import IPermissions, UnauthorizedError, getPermissions
 from search_reports.repositories.event_search_repository import EventSearchRepository
 from search_reports.schemas import EventPage, EventSearchQuery, SortField, SortOrder
@@ -11,11 +11,6 @@ from search_reports.services.event_search_service import EventSearchService
 
 # token jest opcjonalny, wiec bez auto_error (brak naglowka = gosc)
 bearer = HTTPBearer(auto_error=False)
-
-# 1970-01-01 .. 3000-01-01 w sekundach. Inaczej toDateTime rzuca OverflowError
-# i wychodzi 500 zamiast 422. Rok 3000, bo dalej fromtimestamp nie dziala na Windowsie
-MIN_TIMESTAMP = 0
-MAX_TIMESTAMP = 32503680000
 
 # przy ogromnym page OFFSET wychodzi poza bigint w Postgresie i jest 500 zamiast 422
 MAX_PAGE = 1_000_000

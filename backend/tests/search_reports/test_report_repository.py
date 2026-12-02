@@ -1,9 +1,10 @@
+from datetime import datetime
 from types import SimpleNamespace
 
 from sqlalchemy.dialects import postgresql
 
 from search_reports.repositories.report_repository import ReportRepository
-from search_reports.schemas import AttendanceRow, EventReport
+from search_reports.schemas import AttendanceRow, DateRange, EventReport, SystemReport
 
 
 class FakeResult:
@@ -193,3 +194,109 @@ def test_list_attendance_query():
     assert "WHERE event_attendances.event_id = " in sql
     assert "ORDER BY event_attendances.id" in sql
     assert 3 in compiled.params.values()
+
+
+def systemRow():
+    return SimpleNamespace(
+        totalUsers=40,
+        activeUsers=25,
+        totalEvents=8,
+        publishedEvents=6,
+        totalRegistrations=120,
+        totalAttendances=90,
+    )
+
+
+def runSystemStatistics(dateRange):
+    session = FakeSession(rows=[systemRow()])
+    report = ReportRepository(session).getSystemStatistics(dateRange)
+    return report, compileSql(session.statement)
+
+
+# 2026-01-01 i 2026-02-01 (UTC)
+JANUARY = DateRange(startDate=1767225600, endDate=1769904000)
+
+
+def test_system_statistics_mapped_to_report():
+    report, _ = runSystemStatistics(DateRange())
+
+    assert report == SystemReport(
+        totalUsers=40,
+        activeUsers=25,
+        totalEvents=8,
+        publishedEvents=6,
+        totalRegistrations=120,
+        totalAttendances=90,
+    )
+
+
+def test_system_statistics_counted_by_database_in_one_query():
+    _, compiled = runSystemStatistics(JANUARY)
+    sql = str(compiled)
+
+    assert sql.count("(SELECT count(") == 6
+    assert "users.create_timestamp <= " in sql
+    assert "count(DISTINCT login_history.user_id)" in sql
+    assert "login_history.success IS true" in sql
+    assert 'events.draft IS false) AS "publishedEvents"' in sql
+    assert "event_attendances.canceled IS false" in sql
+    assert "event_attendances.join_timestamp IS NOT NULL" in sql
+
+
+def test_system_statistics_without_dates_has_no_period():
+    _, compiled = runSystemStatistics(DateRange())
+    sql = str(compiled)
+
+    assert " >= " not in sql
+    assert " <= " not in sql
+    assert compiled.params == {}
+    # szkice i odwolane tez sie licza
+    assert "events.state" not in sql
+    assert 'FROM events) AS "totalEvents"' in sql
+
+
+def test_each_metric_filters_period_by_its_own_column():
+    _, compiled = runSystemStatistics(JANUARY)
+    sql = str(compiled)
+    params = compiled.params
+
+    for column in [
+        "login_history.timestamp",
+        "events.start_timestamp",
+        "event_attendances.register_timestamp",
+        "event_attendances.join_timestamp",
+    ]:
+        assert f"{column} >= " in sql
+        assert f"{column} <= " in sql
+
+    assert params["timestamp_1"] == datetime(2026, 1, 1)
+    assert params["timestamp_2"] == datetime(2026, 2, 1)
+    assert params["start_timestamp_1"] == datetime(2026, 1, 1)
+    assert params["register_timestamp_2"] == datetime(2026, 2, 1)
+    assert params["join_timestamp_1"] == datetime(2026, 1, 1)
+
+
+def test_total_users_has_only_upper_bound():
+    _, compiled = runSystemStatistics(JANUARY)
+    sql = str(compiled)
+
+    assert "users.create_timestamp >= " not in sql
+    assert compiled.params["create_timestamp_1"] == datetime(2026, 2, 1)
+
+
+def test_only_end_date_skips_lower_bound():
+    _, compiled = runSystemStatistics(DateRange(endDate=1769904000))
+    sql = str(compiled)
+
+    assert " >= " not in sql
+    assert "events.start_timestamp <= " in sql
+    assert "users.create_timestamp <= " in sql
+
+
+def test_only_start_date_skips_upper_bound_and_users_filter():
+    _, compiled = runSystemStatistics(DateRange(startDate=1767225600))
+    sql = str(compiled)
+
+    assert " <= " not in sql
+    assert "events.start_timestamp >= " in sql
+    assert 'FROM users) AS "totalUsers"' in sql

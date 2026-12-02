@@ -13,6 +13,11 @@ from sqlalchemy.orm import (
 # out of range" (500), dlatego routery odrzucaja ja wczesniej z 422
 MAX_DB_INT = 2_147_483_647
 
+# 1970-01-01 .. 3000-01-01 w sekundach. Inaczej toDateTime rzuca OverflowError
+# i wychodzi 500 zamiast 422. Rok 3000, bo dalej fromtimestamp nie dziala na Windowsie
+MIN_TIMESTAMP = 0
+MAX_TIMESTAMP = 32503680000
+
 # Tabele M4 i M3 tylko czytamy. Mapujemy kolumny potrzebne do wyszukiwania
 # i raportow, bez create_all i bez zapisu. Wlasna Base, zeby nie mieszac
 # naszych klas z metadata innych modulow.

@@ -2,7 +2,7 @@ from search_reports.errors import AccessDeniedError, EventNotFoundError
 from search_reports.models import Event
 from search_reports.permissions import CurrentUser, IPermissions
 from search_reports.repositories.report_repository import ReportRepository
-from search_reports.schemas import EventReport
+from search_reports.schemas import DateRange, EventReport, SystemReport
 
 
 class ReportService:
@@ -21,6 +21,13 @@ class ReportService:
             raise AccessDeniedError()
 
         return self._repository.getEventStatistics(eventId)
+
+    def getSystemReport(self, range: DateRange, user: CurrentUser) -> SystemReport:
+        # raport calego systemu widzi tylko admin
+        if not self._permissions.hasPermission(user, "admin"):
+            raise AccessDeniedError()
+
+        return self._repository.getSystemStatistics(range)
 
     def canViewEventReport(self, event: Event, user: CurrentUser) -> bool:
         # raport widzi organizator wydarzenia albo admin

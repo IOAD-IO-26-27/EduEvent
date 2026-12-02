@@ -3,7 +3,7 @@ import pytest
 from search_reports.errors import AccessDeniedError, EventNotFoundError
 from search_reports.models import Event
 from search_reports.permissions import CurrentUser
-from search_reports.schemas import EventReport
+from search_reports.schemas import DateRange, EventReport, SystemReport
 from search_reports.services.report_service import ReportService
 
 
@@ -14,6 +14,7 @@ class FakeRepository:
         self.event = event
         self.findEventCalls = []
         self.statisticsCalls = []
+        self.systemStatisticsCalls = []
 
     def findEvent(self, eventId):
         self.findEventCalls.append(eventId)
@@ -28,6 +29,17 @@ class FakeRepository:
             totalCanceled=1,
             totalAttended=7,
             unregisteredGuestsAttended=3,
+        )
+
+    def getSystemStatistics(self, range):
+        self.systemStatisticsCalls.append(range)
+        return SystemReport(
+            totalUsers=40,
+            activeUsers=25,
+            totalEvents=8,
+            publishedEvents=6,
+            totalRegistrations=120,
+            totalAttendances=90,
         )
 
 
@@ -117,3 +129,39 @@ def test_can_view_event_report():
     assert service.canViewEventReport(event, CurrentUser(id=5)) is True
     assert service.canViewEventReport(event, CurrentUser(id=1)) is True
     assert service.canViewEventReport(event, CurrentUser(id=7)) is False
+
+
+# raport systemowy
+
+
+def test_admin_gets_system_report_for_given_period():
+    repository = FakeRepository()
+    permissions = FakePermissions(adminIds=[1])
+    service = makeService(repository, permissions)
+    admin = CurrentUser(id=1)
+    period = DateRange(startDate=1767225600, endDate=1769904000)
+
+    report = service.getSystemReport(period, admin)
+
+    assert report.totalUsers == 40
+    assert repository.systemStatisticsCalls == [period]
+    assert permissions.checkedUsers == [admin]
+
+
+def test_admin_gets_system_report_without_dates():
+    repository = FakeRepository()
+    service = makeService(repository, FakePermissions(adminIds=[1]))
+
+    service.getSystemReport(DateRange(), CurrentUser(id=1))
+
+    assert repository.systemStatisticsCalls == [DateRange()]
+
+
+def test_non_admin_is_denied_system_report():
+    repository = FakeRepository()
+    service = makeService(repository, FakePermissions(adminIds=[1]))
+
+    with pytest.raises(AccessDeniedError):
+        service.getSystemReport(DateRange(), CurrentUser(id=5))
+
+    assert repository.systemStatisticsCalls == []
