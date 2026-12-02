@@ -39,3 +39,31 @@ class PermissionRepository(BaseRepository):
                 permissions.discard(name)
 
         return permissions
+
+    def setUserPermission(self, userId: int, name: str, allow: bool):
+        permission = self._session.scalars(
+            select(Permission).where(Permission.name == name)
+        ).first()
+        if permission is None:
+            # TODO(architekci): db.sql nie wstawia żadnych uprawnień do tabeli
+            #  permissions (nawet "admin"), więc nie ma czego przypisać. Prosimy
+            #  o dodanie listy uprawnień w db.sql
+            #  Do tego czasu nieznane nazwy uprawnień są pomijane.
+            return
+
+        assignment = self._session.get(UserPermission, (userId, permission.id))
+        if assignment is None:
+            self._session.add(
+                UserPermission(userId=userId, permissionId=permission.id, allow=allow)
+            )
+        else:
+            assignment.allow = allow
+
+    def getGroups(self, userId: int) -> list[int]:
+        return list(
+            self._session.scalars(
+                select(userGroupAssignments.c.group_id).where(
+                    userGroupAssignments.c.user_id == userId
+                )
+            )
+        )
