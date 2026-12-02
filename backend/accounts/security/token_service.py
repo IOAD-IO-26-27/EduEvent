@@ -69,5 +69,4 @@ class TokenService:
         return TokenClaims(
             sub=userId,
             exp=datetime.fromtimestamp(payload["exp"], timezone.utc),
-            tokenType=tokenType,
         )

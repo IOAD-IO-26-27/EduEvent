@@ -2,7 +2,9 @@ from datetime import datetime, timezone
 from pydantic import BaseModel, EmailStr, Field
 
 
-# TODO(architekci): openapi.yml nie podaje jednostki czasu, przyjmujemy sekundy (unix timestamp)
+# TODO(architekci): openapi.yml podaje znaczniki czasu jako "number", ale nie mówi,
+#  w jakiej jednostce. Przyjmujemy sekundy (unix timestamp).
+#  Jeśli frontend oczekuje milisekund, wystarczy zmienić dwie funkcje poniżej.
 def toTimestamp(value: datetime | None) -> float | None:
     if value is None:
         return None
@@ -144,4 +146,3 @@ class CurrentUser(BaseModel):
 class TokenClaims(BaseModel):
     sub: int
     exp: datetime
-    tokenType: str
