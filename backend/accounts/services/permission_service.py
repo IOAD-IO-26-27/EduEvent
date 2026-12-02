@@ -32,9 +32,15 @@ class PermissionService:
             # zablokowane i dezaktywowane konto traci dostęp także z ważnym tokenem
             if user is None or not user.canLogin():
                 raise UnauthorizedError()
-            permissions = PermissionRepository(session).getEffectivePermissions(user.id)
 
-        return CurrentUser(id=user.id, permissions=permissions)
+        return CurrentUser(
+            id=user.id, permissions=self.getEffectivePermissions(user.id)
+        )
+
+    def getEffectivePermissions(self, userId: int) -> set[str]:
+        # uprawnienia z user_permissions oraz group_permissions (allow)
+        with SessionLocal() as session:
+            return PermissionRepository(session).getEffectivePermissions(userId)
 
     def hasPermission(self, user: CurrentUser, permission: str) -> bool:
         # administrator ma wszystkie uprawnienia
