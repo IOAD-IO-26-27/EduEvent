@@ -25,3 +25,7 @@ LOGIN_LOCK_WINDOW_MINUTES = 15
 
 LOGIN_HISTORY_LIMIT = 50  # ERD: ok. 50 ostatnich wpisów na użytkownika
 PASSWORD_RESET_VALID_MINUTES = 15  # openapi.yml: żądanie resetu ważne 15 minut
+
+# TODO(architekci): ERD mówi o przechowywaniu "kilku ostatnich" żądań resetu hasła.
+#  Liczba poniżej to nasza propozycja do uzgodnienia.
+PASSWORD_RESET_HISTORY_LIMIT = 5
