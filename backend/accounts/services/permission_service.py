@@ -40,9 +40,14 @@ class PermissionService:
         # administrator ma wszystkie uprawnienia
         return permission in user.permissions or "admin" in user.permissions
 
-    def requirePermission(self, permission: str | None = None):
+    def requirePermission(
+        self,
+        permission: str | None = None,
+        message: str = "User doesn't have permission",
+    ):
         # Zwraca zależność FastAPI
         # Bez argumentu sprawdza tylko, czy użytkownik jest zalogowany.
+        # message - parametr do komunikatów, który każdy moduł może dostosować
         def dependency(
             credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
         ) -> CurrentUser:
@@ -53,7 +58,7 @@ class PermissionService:
             except UnauthorizedError:
                 raise HTTPException(401, "Access token is missing or invalid")
             if permission is not None and not self.hasPermission(user, permission):
-                raise HTTPException(401, "User doesn't have permission")
+                raise HTTPException(401, message)
             return user
 
         return dependency
