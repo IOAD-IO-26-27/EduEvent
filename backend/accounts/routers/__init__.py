@@ -1,3 +1,4 @@
+from accounts.routers.admin_user_router import router as adminUserRouter
 from accounts.routers.auth_router import router as authRouter
 from accounts.routers.user_router import router as userRouter
 
@@ -8,4 +9,4 @@ from accounts.routers.user_router import router as userRouter
 #      from accounts.routers import routers as accountsRouters
 #      for router in accountsRouters:
 #          app.include_router(router, prefix="/v1")
-routers = [authRouter, userRouter]
+routers = [authRouter, userRouter, adminUserRouter]
