@@ -41,9 +41,9 @@ export interface AccountsApiClient {
 		signal?: AbortSignal,
 	): Promise<LoginEntryDto[]>
 	updateUser(userId: string, changes: AdminUserPatchDto): Promise<void>
-	/** Sends the wire `string[]` unchanged; see M1-USER-ID for numeric ID mapping. */
 	deactivateUsers(
 		userIds: DeactivateUsersRequestDto,
+		signal?: AbortSignal,
 	): Promise<DeactivateUsersResponseDto>
 }
 
@@ -85,12 +85,23 @@ export function createAccountsApiClient(
 				body: changes,
 			})
 		},
-		deactivateUsers(userIds) {
-			return transport.json<DeactivateUsersResponseDto>({
+		async deactivateUsers(userIds, signal) {
+			const ids = await transport.json<unknown>({
 				method: "DELETE",
 				path: "/admin/user",
 				body: userIds,
+				signal,
 			})
+			if (
+				!Array.isArray(ids) ||
+				!ids.every(
+					(id: unknown): id is number =>
+						typeof id === "number" && Number.isFinite(id),
+				)
+			) {
+				throw new TypeError("Invalid account deactivation response")
+			}
+			return ids
 		},
 	}
 }

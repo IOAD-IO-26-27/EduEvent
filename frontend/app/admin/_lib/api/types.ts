@@ -1,7 +1,6 @@
 /**
- * Wire DTOs for the endpoints used by M1, transcribed from openapi.yml
- * (JSON, camelCase, timestamps as numbers). Optional markers follow the
- * `required` lists of the contract exactly.
+ * Wire DTOs for the endpoints used by M1 (JSON, camelCase, numeric timestamps).
+ * Optional markers follow the `required` lists in openapi.yml.
  */
 
 // ---- IAuthAPI (Module 3): /admin/user* ----
@@ -78,13 +77,9 @@ export interface LoginEntryDto {
 	success?: boolean
 }
 
-/**
- * `DELETE /admin/user` request and response are `string[]`, while list IDs
- * are numbers. The conversion is the open question M1-USER-ID; these types
- * intentionally stay wire-exact and no conversion is provided here.
- */
-export type DeactivateUsersRequestDto = string[]
-export type DeactivateUsersResponseDto = string[]
+/** `DELETE /admin/user` uses numeric account IDs in both directions. */
+export type DeactivateUsersRequestDto = number[]
+export type DeactivateUsersResponseDto = number[]
 
 // ---- IEventsAPI (Module 4): /event/categories ----
 

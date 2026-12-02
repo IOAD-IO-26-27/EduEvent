@@ -4,6 +4,7 @@ import { createApiTransport, isApiError } from "../_lib/api/http"
 import { createAdminApi } from "../_lib/api/index"
 import { filenameFromDisposition } from "../_lib/api/reports"
 import type { SessionTokenProvider } from "../_lib/api/session"
+import { readUserFilters } from "../manage/users/filters"
 import { jsonResponse, mockFetch, type RecordedCall } from "./mockFetch"
 
 const BASE = "http://api.test"
@@ -56,6 +57,57 @@ describe("AccountsApiClient (IAuthAPI, M3)", () => {
 		expect(calls).toHaveLength(0)
 	})
 
+	test("account form filters reach the server with exact query keys", async () => {
+		const fields = new FormData()
+		fields.set("username", " ala ")
+		fields.set("name", "Alicja")
+		fields.set("surname", "Kowalska")
+		fields.set("loginDisabled", "false")
+		fields.set("permissions", " admin, reports, admin, ")
+		const dateKeys = [
+			"startCreateDate",
+			"endCreateDate",
+			"startDeactivationDate",
+			"endDeactivationDate",
+			"startLastActivityDate",
+			"endLastActivityDate",
+		]
+		const start = "2026-03-01T08:30"
+		const end = "2026-03-02T08:30"
+		dateKeys.forEach((key, index) => fields.set(key, index % 2 ? end : start))
+
+		const { api, calls } = setup(() => jsonResponse([]))
+		await api.accounts.listUsers({
+			page: 1,
+			size: 20,
+			...readUserFilters(fields),
+		})
+		const query = new URL(calls[0].url).searchParams
+		expect(query.get("page")).toBe("1")
+		expect(query.get("size")).toBe("20")
+		expect(query.get("username")).toBe("ala")
+		expect(query.get("name")).toBe("Alicja")
+		expect(query.get("surname")).toBe("Kowalska")
+		expect(query.get("loginDisabled")).toBe("false")
+		expect(query.getAll("permissions")).toEqual(["admin", "reports"])
+		dateKeys.forEach((key, index) => {
+			expect(query.get(key)).toBe(String(Date.parse(index % 2 ? end : start)))
+		})
+	})
+
+	test("account form rejects inverted ranges and permits open ranges", () => {
+		const fields = new FormData()
+		fields.set("startCreateDate", "2026-03-02T08:30")
+		fields.set("endCreateDate", "2026-03-01T08:30")
+		expect(() => readUserFilters(fields)).toThrow()
+		fields.delete("startCreateDate")
+		const query = readUserFilters(fields)
+		expect(query.startCreateDate).toBeUndefined()
+		expect(query.endCreateDate).toBe(Date.parse("2026-03-01T08:30"))
+		expect(query.loginDisabled).toBeUndefined()
+		expect(query.permissions).toBeUndefined()
+	})
+
 	test("getUser, getLoginHistory and updateUser target /admin/user/{id}", async () => {
 		const { api, calls } = setup((call) => {
 			if (call.method === "PATCH") return new Response(null, { status: 200 })
@@ -72,13 +124,29 @@ describe("AccountsApiClient (IAuthAPI, M3)", () => {
 		expect(calls[2].body).toEqual({ allowLogin: true })
 	})
 
-	test("deactivateUsers sends the wire string[] unchanged and returns the backend array", async () => {
-		const { api, calls } = setup(() => jsonResponse(["a"]))
-		const done = await api.accounts.deactivateUsers(["a", "b"])
+	test("deactivateUsers sends numeric IDs and reads the successful subset", async () => {
+		const { api, calls } = setup(() => jsonResponse([42]))
+		const done = await api.accounts.deactivateUsers([17, 42])
 		expect(calls[0].method).toBe("DELETE")
 		expect(calls[0].url).toBe(`${BASE}/admin/user`)
-		expect(calls[0].body).toEqual(["a", "b"])
-		expect(done).toEqual(["a"])
+		expect(calls[0].headers.get("Authorization")).toBe("Bearer jwt")
+		expect(calls[0].body).toEqual([17, 42])
+		expect(done).toEqual([42])
+	})
+
+	test("single-account deactivation sends one numeric ID and accepts an empty result", async () => {
+		const { api, calls } = setup(() => jsonResponse([]))
+		expect(await api.accounts.deactivateUsers([42])).toEqual([])
+		expect(calls[0].body).toEqual([42])
+	})
+
+	test("deactivateUsers rejects string IDs and a wrapped response", async () => {
+		for (const result of [["42"], { ids: [42] }]) {
+			const { api } = setup(() => jsonResponse(result))
+			await expect(api.accounts.deactivateUsers([42])).rejects.toThrow(
+				TypeError,
+			)
+		}
 	})
 })
 
