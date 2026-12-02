@@ -63,11 +63,12 @@ class AuthService:
         ok = user.password is not None and passwordHasher.verify(
             password, user.password.hash
         )
+        allowed = user.canLogin()
         if not ok:
             self._registerFailedAttempt(user, ip)
             raise InvalidCredentialsError()
 
-        if not user.canLogin():
+        if not allowed:
             # dobre hasło, ale konto zablokowane albo dezaktywowane
             self._history.add(
                 LoginHistoryEntry(userId=user.id, method="password", success=False)

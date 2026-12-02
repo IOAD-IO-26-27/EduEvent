@@ -15,8 +15,8 @@ class AccountService:
         user = self._users.findById(userId)
         return UserProfile.model_validate(user, from_attributes=True)
 
-    def getPublicProfile(self, id: int) -> PublicProfile:
-        user = self._users.findById(id)
+    def getPublicProfile(self, userId: int) -> PublicProfile:
+        user = self._users.findById(userId)
         if user is None or not user.isActive():
             raise UserNotFoundError()
         return PublicProfile.model_validate(user, from_attributes=True)

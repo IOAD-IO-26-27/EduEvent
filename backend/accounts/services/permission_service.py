@@ -5,7 +5,6 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from accounts.db import SessionLocal
 from accounts.repositories.permission_repository import PermissionRepository
-from accounts.repositories.user_repository import UserRepository
 from accounts.schemas import CurrentUser
 from accounts.security import InvalidTokenError, tokenService
 
@@ -23,6 +22,10 @@ class IPermissions(ABC):
     def getCurrentUser(self, token: str) -> CurrentUser:
         pass
 
+    # TODO(architekci): w issue jest hasPermission(user, permission) i tak to
+    #  zrobiliśmy (user = CurrentUser z getCurrentUser). Na naszym diagramie klas
+    #  jest hasPermission(userId, name) i tak woła to Moduł 4, a Moduł 6 woła
+    #  wersję z issue. Prosimy o ustalenie jednej wersji.
     @abstractmethod
     def hasPermission(self, user: CurrentUser, permission: str) -> bool:
         pass
@@ -40,16 +43,8 @@ class PermissionService(IPermissions):
         except InvalidTokenError:
             raise UnauthorizedError()
 
-        # własna sesja, żeby inne moduły mogły wołać tę metodę
-        # bez sesji z FastAPI
-        with SessionLocal() as session:
-            user = UserRepository(session).findById(claims.sub)
-            # zablokowane i dezaktywowane konto traci dostęp także z ważnym tokenem
-            if user is None or not user.canLogin():
-                raise UnauthorizedError()
-
         return CurrentUser(
-            id=user.id, permissions=self.getEffectivePermissions(user.id)
+            id=claims.sub, permissions=self.getEffectivePermissions(claims.sub)
         )
 
     def getEffectivePermissions(self, userId: int) -> set[str]:
@@ -86,6 +81,3 @@ class PermissionService(IPermissions):
 
 
 permissionService = PermissionService()
-
-# zależność dla endpointów, które wymagają tylko zalogowania
-requireLogin = permissionService.requirePermission()

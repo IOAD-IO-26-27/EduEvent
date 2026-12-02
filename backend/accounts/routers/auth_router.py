@@ -15,7 +15,7 @@ from accounts.services.auth_service import (
     InvalidResetRequestError,
     UserAlreadyExistsError,
 )
-from accounts.services.permission_service import requireLogin
+from accounts.services.permission_service import permissionService
 
 router = APIRouter(tags=["auth"])
 
@@ -47,7 +47,10 @@ def refresh(body: RefreshRequest, session=Depends(getSession)):
 
 @router.post("/auth/logout")
 def logout(
-    currentUser: CurrentUser = Depends(requireLogin), session=Depends(getSession)
+    currentUser: CurrentUser = Depends(
+        permissionService.requirePermission(message="User is not authenticated.")
+    ),
+    session=Depends(getSession),
 ):
     AuthService(session).logout(currentUser.id)
 
@@ -63,4 +66,6 @@ def confirmPasswordReset(body: ResetConfirm, session=Depends(getSession)):
     try:
         AuthService(session).confirmPasswordReset(body.requestId, body.newPassword)
     except InvalidResetRequestError:
-        raise HTTPException(400, "Reset request is invalid or expired.")
+        raise HTTPException(
+            400, "Reset request is invalid or expired (older than 15 minutes)."
+        )

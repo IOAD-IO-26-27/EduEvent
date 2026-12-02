@@ -3,7 +3,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from accounts.db import getSession
 from accounts.schemas import CurrentUser, PublicProfile, UserProfile, UserUpdate
 from accounts.services.account_service import AccountService, UserNotFoundError
-from accounts.services.permission_service import requireLogin
+from accounts.services.permission_service import permissionService
+
+# komunikat 401 z openapi.yml dla GET i PATCH /user
+requireLogin = permissionService.requirePermission(
+    message="User must be logged in to see their profile."
+)
 
 router = APIRouter(tags=["user"])
 
