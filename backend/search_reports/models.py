@@ -9,6 +9,10 @@ from sqlalchemy.orm import (
     relationship,
 )
 
+# id w bazie to INT. Liczba spoza zakresu w zapytaniu konczy sie bledem "integer
+# out of range" (500), dlatego routery odrzucaja ja wczesniej z 422
+MAX_DB_INT = 2_147_483_647
+
 # Tabele M4 i M3 tylko czytamy. Mapujemy kolumny potrzebne do wyszukiwania
 # i raportow, bez create_all i bez zapisu. Wlasna Base, zeby nie mieszac
 # naszych klas z metadata innych modulow.

@@ -3,6 +3,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from search_reports.db import getSession
+from search_reports.models import MAX_DB_INT
 from search_reports.permissions import IPermissions, UnauthorizedError, getPermissions
 from search_reports.repositories.event_search_repository import EventSearchRepository
 from search_reports.schemas import EventPage, EventSearchQuery, SortField, SortOrder
@@ -29,8 +30,8 @@ def getEventSearchService(
     return EventSearchService(EventSearchRepository(session), permissions)
 
 
-# domyslne wartosci i limity sa tez w EventSearchQuery (FastAPI 0.111 nie bierze
-# modelu jako query), przy zmianie trzeba poprawic oba miejsca
+# domyslne wartosci sa tez w EventSearchQuery (FastAPI 0.111 nie bierze modelu
+# jako query), przy zmianie trzeba poprawic oba miejsca. Limity pilnuje router
 @router.get(
     "/event",
     response_model=EventPage,
@@ -44,7 +45,7 @@ def searchEvents(
     category: list[str] | None = Query(None),
     startDate: float | None = Query(None, ge=MIN_TIMESTAMP, le=MAX_TIMESTAMP),
     endDate: float | None = Query(None, ge=MIN_TIMESTAMP, le=MAX_TIMESTAMP),
-    organizerId: int | None = None,
+    organizerId: int | None = Query(None, ge=1, le=MAX_DB_INT),
     availableOnly: bool | None = None,
     sortBy: SortField = SortField.startTimestamp,
     sortOrder: SortOrder = SortOrder.asc,

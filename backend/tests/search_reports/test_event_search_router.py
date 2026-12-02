@@ -130,6 +130,9 @@ def test_invalid_parameters_give_422():
         "/event?endDate=inf",
         "/event?endDate=-1",
         "/event?organizerId=abc",
+        "/event?organizerId=3000000000",
+        "/event?organizerId=0",
+        "/event?organizerId=-3000000000",
     ]
     for url in badUrls:
         service = FakeService()

@@ -144,11 +144,13 @@ def test_non_numeric_id_gives_422():
     assert service.eventId is None
 
 
-def test_id_out_of_int_range_gives_422():
-    service = FakeService()
-    response = makeClient(service).get(
-        "/event/3000000000/report", headers=bearer("organizer-token")
-    )
+def test_id_out_of_range_gives_422():
+    # id z SERIAL sa dodatnie, a liczba spoza INT wywalilaby zapytanie
+    for eventId in ["3000000000", "0", "-3000000000"]:
+        service = FakeService()
+        response = makeClient(service).get(
+            f"/event/{eventId}/report", headers=bearer("organizer-token")
+        )
 
-    assert response.status_code == 422
-    assert service.eventId is None
+        assert response.status_code == 422, eventId
+        assert service.eventId is None

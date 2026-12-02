@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from search_reports.db import getSession
 from search_reports.errors import AccessDeniedError, EventNotFoundError
+from search_reports.models import MAX_DB_INT
 from search_reports.permissions import (
     CurrentUser,
     IPermissions,
@@ -16,9 +17,6 @@ from search_reports.services.report_service import ReportService
 
 # bez auto_error, bo wtedy FastAPI przy braku naglowka daje 403, a kontrakt chce 401
 bearer = HTTPBearer(auto_error=False)
-
-# events.id to INT w Postgresie, wieksze id wywala zapytanie (500 zamiast 422)
-MAX_EVENT_ID = 2_147_483_647
 
 router = APIRouter()
 
@@ -53,7 +51,7 @@ def requireUser(
     tags=["organizer", "admin"],
 )
 def getEventReport(
-    id: int = Path(le=MAX_EVENT_ID),
+    id: int = Path(ge=1, le=MAX_DB_INT),
     user: CurrentUser = Depends(requireUser),
     service: ReportService = Depends(getReportService),
 ):
