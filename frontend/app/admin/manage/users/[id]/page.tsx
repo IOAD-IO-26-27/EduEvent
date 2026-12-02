@@ -3,6 +3,7 @@ import Link from "next/link"
 import PageHeader from "../../../_components/PageHeader"
 import { ADMIN_ROUTES } from "../../../_lib/routes"
 import styles from "../../../admin.module.css"
+import UserDetails from "./UserDetails"
 
 export const metadata: Metadata = { title: "Szczegóły konta" }
 
@@ -19,8 +20,9 @@ export default async function UserEditPage({
 			</Link>
 			<PageHeader
 				title="Szczegóły konta"
-				description={`Konto o identyfikatorze ${userId}: dane, uprawnienia, blokada logowania i historia logowań.`}
+				description="Dane konta, uprawnienia, blokada logowania, dezaktywacja i historia logowań."
 			/>
+			<UserDetails rawId={userId} />
 		</>
 	)
 }
