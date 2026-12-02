@@ -4,6 +4,9 @@ from contextlib import asynccontextmanager
 from sqlalchemy import create_engine, text
 from fastapi import FastAPI
 
+# Dołączanie routera
+from events.router import router as events_router
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -25,6 +28,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(events_router)
 
 
 @app.get("/api/health")
