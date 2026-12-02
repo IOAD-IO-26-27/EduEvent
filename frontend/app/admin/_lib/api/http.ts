@@ -64,6 +64,12 @@ export interface BinaryResponse {
 
 export interface ApiTransport {
 	json<T>(options: RequestOptions): Promise<T>
+	/**
+	 * Like `json`, but a successful response without a body (HTTP 204 or zero
+	 * bytes) resolves to `null` instead of failing. Any non-empty body that is
+	 * not valid JSON still rejects.
+	 */
+	optionalJson<T>(options: RequestOptions): Promise<T | null>
 	empty(options: RequestOptions): Promise<void>
 	binary(options: RequestOptions): Promise<BinaryResponse>
 }
@@ -157,6 +163,14 @@ export function createApiTransport(config: ApiTransportConfig): ApiTransport {
 		async json<T>(options: RequestOptions): Promise<T> {
 			const response = await send({ accept: "application/json", ...options })
 			return (await response.json()) as T
+		},
+		async optionalJson<T>(options: RequestOptions): Promise<T | null> {
+			const response = await send({ accept: "application/json", ...options })
+			if (response.status === 204) return null
+			const bytes = await response.arrayBuffer()
+			// Check before UTF-8 decoding, which strips a leading BOM.
+			if (bytes.byteLength === 0) return null
+			return JSON.parse(new TextDecoder().decode(bytes)) as T
 		},
 		async empty(options: RequestOptions): Promise<void> {
 			await send(options)

@@ -32,10 +32,11 @@ export function filenameFromDisposition(
 
 /** Client of ISearchReportsAPI (Module 6) — deck slide 10 `SearchAndReportsApiClient`. */
 export interface SearchAndReportsApiClient {
+	/** Resolves to `null` when the successful response carries no body. */
 	getSystemReport(
 		query?: SystemReportQuery,
 		signal?: AbortSignal,
-	): Promise<SystemReportDto>
+	): Promise<SystemReportDto | null>
 	exportSystemReport(
 		format: ReportExportFormat,
 		signal?: AbortSignal,
@@ -47,7 +48,7 @@ export function createSearchAndReportsApiClient(
 ): SearchAndReportsApiClient {
 	return {
 		getSystemReport(query = {}, signal) {
-			return transport.json<SystemReportDto>({
+			return transport.optionalJson<SystemReportDto>({
 				method: "GET",
 				path: "/admin/reports",
 				query: { startDate: query.startDate, endDate: query.endDate },

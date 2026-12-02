@@ -59,6 +59,37 @@ describe("ApiTransport", () => {
 		expect(mock.calls[0].headers.get("Accept")).toBe("application/json")
 	})
 
+	test("optionalJson maps a bodiless success to null, keeps JSON and errors", async () => {
+		const empty = transportWith(mockFetch(() => new Response(null)))
+		expect(await empty.optionalJson(get("/admin/reports"))).toBeNull()
+
+		const mock = mockFetch(() => jsonResponse({ totalUsers: 1 }))
+		const transport = transportWith(mock)
+		expect(await transport.optionalJson(get("/admin/reports"))).toEqual({
+			totalUsers: 1,
+		})
+		expect(mock.calls[0].headers.get("Authorization")).toBe("Bearer t")
+		expect(mock.calls[0].headers.get("Accept")).toBe("application/json")
+
+		const broken = transportWith(mockFetch(() => new Response("{oops")))
+		await expect(broken.optionalJson(get("/admin/reports"))).rejects.toThrow(
+			SyntaxError,
+		)
+
+		const blank = transportWith(mockFetch(() => new Response(" \n\t")))
+		await expect(blank.optionalJson(get("/admin/reports"))).rejects.toThrow(
+			SyntaxError,
+		)
+
+		const failing = transportWith(
+			mockFetch(() => new Response(null, { status: 500 })),
+		)
+		const error = await captureError(
+			failing.optionalJson(get("/admin/reports")),
+		)
+		expect(error.kind).toBe("http")
+	})
+
 	test("supports async token providers", async () => {
 		const mock = mockFetch(() => jsonResponse([]))
 		const transport = transportWith(mock, async () => "jwt-2")

@@ -270,8 +270,89 @@
 	outline-offset: 3px;
 }
 
+.srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.metrics {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+	gap: 0.75rem;
+	list-style: none;
+}
+
+.metric {
+	display: flex;
+	flex-direction: column-reverse;
+	justify-content: flex-end;
+	gap: 0.25rem;
+	min-height: 5.5rem;
+	padding: 1rem 1.125rem;
+	background: var(--admin-surface);
+	border: 1px solid var(--admin-border);
+	border-radius: var(--admin-radius);
+}
+
+.metricLabel {
+	font-size: 0.875rem;
+	color: var(--admin-muted);
+}
+
+.metricValue {
+	font-size: 1.75rem;
+	font-weight: 600;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+
+.metricSkeleton {
+	background: linear-gradient(
+		90deg,
+		var(--admin-surface) 0%,
+		var(--admin-bg) 50%,
+		var(--admin-surface) 100%
+	);
+	background-size: 200% 100%;
+	animation: admin-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes admin-shimmer {
+	from {
+		background-position: 100% 0;
+	}
+	to {
+		background-position: -100% 0;
+	}
+}
+
+.metricsNote {
+	margin-top: 0.75rem;
+	font-size: 0.875rem;
+}
+
+.alert {
+	border-color: #c4314b;
+}
+
+.alert p {
+	margin: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.quickLink {
 		transition: none;
+	}
+
+	.metricSkeleton {
+		animation: none;
 	}
 }

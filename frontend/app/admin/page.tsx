@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import DashboardMetrics from "./_components/DashboardMetrics"
 import PageHeader from "./_components/PageHeader"
 import { ADMIN_ROUTES } from "./_lib/routes"
 import styles from "./admin.module.css"
@@ -37,6 +38,7 @@ export default function DashboardPage() {
 				title="Pulpit"
 				description="Przegląd systemu EduEvent i szybkie przejścia do sekcji panelu."
 			/>
+			<DashboardMetrics />
 			<h2 className={styles.sectionTitle}>Sekcje panelu</h2>
 			<ul className={styles.quickLinks}>
 				{QUICK_LINKS.map((link) => (
