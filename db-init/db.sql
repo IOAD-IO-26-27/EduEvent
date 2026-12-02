@@ -109,6 +109,7 @@ CREATE TABLE IF NOT EXISTS events (
     CONSTRAINT check_event_state CHECK (state IN ('upcoming', 'active', 'complete', 'canceled')),
 		allow_unregistered BOOLEAN NOT NULL DEFAULT FALSE,
     draft BOOLEAN NOT NULL DEFAULT TRUE,
+    attendance_code TEXT NOT NULL,
     subscriber_group INT REFERENCES user_groups(id) ON DELETE SET NULL,
 		CONSTRAINT chk_draft CHECK (
 			(draft IS TRUE) OR 
@@ -157,7 +158,7 @@ CREATE TABLE IF NOT EXISTS event_attendances (
     user_id INT REFERENCES users(id) ON DELETE SET NULL, 
     name TEXT,  
     surname TEXT,
-    register_timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    register_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     register_method_id INT REFERENCES event_attendance_register_methods(id),
     reserve BOOLEAN NOT NULL DEFAULT FALSE,
     canceled BOOLEAN NOT NULL DEFAULT FALSE,
