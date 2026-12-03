@@ -11,12 +11,27 @@ export function createSettingsApiClient(
 	transport: ApiTransport,
 ): SettingsApiClient {
 	return {
-		getSettings(signal) {
-			return transport.json<SystemSettingsDto>({
+		async getSettings(signal) {
+			const body = await transport.json<unknown>({
 				method: "GET",
 				path: "/admin/settings",
 				signal,
 			})
+			if (typeof body !== "object" || body === null || Array.isArray(body)) {
+				throw new TypeError("Nieprawidłowa odpowiedź API ustawień.")
+			}
+			const settings = body as Record<string, unknown>
+			if (
+				("registrationEnabled" in settings &&
+					typeof settings.registrationEnabled !== "boolean") ||
+				("defaultSeatingLimit" in settings &&
+					!Number.isFinite(settings.defaultSeatingLimit)) ||
+				("maxLoginAttempts" in settings &&
+					!Number.isFinite(settings.maxLoginAttempts))
+			) {
+				throw new TypeError("Nieprawidłowa odpowiedź API ustawień.")
+			}
+			return settings as SystemSettingsDto
 		},
 		updateSettings(settings) {
 			return transport.empty({
