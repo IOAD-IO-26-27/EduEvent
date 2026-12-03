@@ -239,10 +239,23 @@ describe("SearchAndReportsApiClient (ISearchReportsAPI, M6)", () => {
 
 	test("PDF export falls back to a default filename", async () => {
 		const pdfBytes = new Uint8Array([37, 80, 68, 70])
-		const { api } = setup(() => new Response(pdfBytes, { status: 200 }))
+		// Content-Disposition is deliberately absent to exercise the fallback.
+		const headers = { "Content-Type": "application/pdf" }
+		const { api, calls } = setup(() => {
+			return new Response(pdfBytes, { status: 200, headers })
+		})
 		const file = await api.reports.exportSystemReport("pdf")
+		expect(calls[0].url).toBe(`${BASE}/admin/reports/export?format=pdf`)
+		expect(calls[0].headers.get("Accept")).toBe("application/pdf")
 		expect(file.filename).toBe("eduevent-raport.pdf")
 		expect(file.contentType).toBe("application/pdf")
+	})
+
+	test("export keeps an absent media type empty instead of assuming one", async () => {
+		const pdfBytes = new Uint8Array([37, 80, 68, 70])
+		const { api } = setup(() => new Response(pdfBytes, { status: 200 }))
+		const file = await api.reports.exportSystemReport("pdf")
+		expect(file.contentType).toBe("")
 	})
 
 	test("filenameFromDisposition handles RFC 5987 and plain values", () => {

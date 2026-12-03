@@ -6,10 +6,12 @@ import type {
 	SystemReportQuery,
 } from "./types"
 
-const EXPORT_MIME: Record<ReportExportFormat, string> = {
-	csv: "text/csv",
-	pdf: "application/pdf",
-}
+/** Success media types of `GET /admin/reports/export` per requested format. */
+export const EXPORT_MEDIA_TYPES: Readonly<Record<ReportExportFormat, string>> =
+	{
+		csv: "text/csv",
+		pdf: "application/pdf",
+	}
 
 /** Extracts a filename from Content-Disposition, falling back to a local default. */
 export function filenameFromDisposition(
@@ -60,12 +62,15 @@ export function createSearchAndReportsApiClient(
 				method: "GET",
 				path: "/admin/reports/export",
 				query: { format },
-				accept: EXPORT_MIME[format],
+				accept: EXPORT_MEDIA_TYPES[format],
 				signal,
 			})
 			return {
 				blob: result.blob,
-				contentType: result.contentType || EXPORT_MIME[format],
+				// Only the response header counts: never the requested type, and
+				// never `blob.type`, which some runtimes (Bun) fill with a default
+				// when the header is absent. The caller rejects a mismatch.
+				contentType: result.contentType,
 				filename: filenameFromDisposition(
 					result.contentDisposition,
 					`eduevent-raport.${format}`,

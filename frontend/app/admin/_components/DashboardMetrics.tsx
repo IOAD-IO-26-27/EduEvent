@@ -3,11 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import styles from "../admin.module.css"
 import { adminApi } from "../_lib/api"
-import {
-	formatCount,
-	loadDashboard,
-	type DashboardState,
-} from "../_lib/dashboard"
+import { loadDashboard, type DashboardState } from "../_lib/dashboard"
+import ReportCounters, {
+	useLiveRegionArmed,
+	type ReportCountersCopy,
+} from "./ReportCounters"
+
+const DASHBOARD_COPY: ReportCountersCopy = {
+	empty: "Brak danych raportu do wyświetlenia.",
+	errorPrefix: "Nie udało się pobrać metryk.",
+	allZero: "System nie zawiera jeszcze żadnych danych.",
+}
 
 /** Counters of `DashboardPage` fetched from `GET /admin/reports` (Module 6). */
 export default function DashboardMetrics() {
@@ -40,11 +46,7 @@ export default function DashboardMetrics() {
 
 	// The live region must already be in the DOM (empty) before its text is
 	// set, otherwise the initial loading message may not be announced.
-	const [liveRegionArmed, setLiveRegionArmed] = useState(false)
-	useEffect(() => {
-		const timer = setTimeout(() => setLiveRegionArmed(true), 0)
-		return () => clearTimeout(timer)
-	}, [])
+	const liveRegionArmed = useLiveRegionArmed()
 
 	const loading = state.status === "loading"
 	return (
@@ -58,76 +60,8 @@ export default function DashboardMetrics() {
 				<h2 id="dashboard-metrics-title" className={styles.sectionTitle}>
 					Metryki systemu
 				</h2>
-				<MetricsBody state={state} onRetry={retry} />
+				<ReportCounters state={state} onRetry={retry} copy={DASHBOARD_COPY} />
 			</section>
 		</>
 	)
-}
-
-function MetricsBody({
-	state,
-	onRetry,
-}: {
-	state: DashboardState
-	onRetry: () => void
-}) {
-	switch (state.status) {
-		case "loading":
-			return (
-				<ul className={styles.metrics} aria-hidden="true">
-					{[0, 1, 2, 3].map((i) => (
-						<li
-							key={i}
-							className={`${styles.metric} ${styles.metricSkeleton}`}
-						/>
-					))}
-				</ul>
-			)
-		case "empty":
-			return (
-				<div className={`${styles.panel} ${styles.panelMuted}`} role="status">
-					<p>Brak danych raportu do wyświetlenia.</p>
-					<button
-						type="button"
-						className={styles.guardAction}
-						onClick={onRetry}
-					>
-						Odśwież
-					</button>
-				</div>
-			)
-		case "error":
-			return (
-				<div className={`${styles.panel} ${styles.alert}`} role="alert">
-					<p>Nie udało się pobrać metryk. {state.message}</p>
-					<button
-						type="button"
-						className={styles.guardAction}
-						onClick={onRetry}
-					>
-						Spróbuj ponownie
-					</button>
-				</div>
-			)
-		case "ready":
-			return (
-				<>
-					<dl className={styles.metrics}>
-						{state.counters.map((counter) => (
-							<div key={counter.key} className={styles.metric}>
-								<dt className={styles.metricLabel}>{counter.label}</dt>
-								<dd className={styles.metricValue}>
-									{formatCount(counter.value)}
-								</dd>
-							</div>
-						))}
-					</dl>
-					{state.allZero ? (
-						<p className={`${styles.metricsNote} ${styles.panelMuted}`}>
-							System nie zawiera jeszcze żadnych danych.
-						</p>
-					) : null}
-				</>
-			)
-	}
 }
